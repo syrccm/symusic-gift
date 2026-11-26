@@ -8,7 +8,8 @@ export interface Gift {
   title: string;
   names: string;
   date: string;
-  message: string;
+  /** 예전 선물에 남아 있는 축하 메시지. 화면에는 표시하지 않는다. */
+  message?: string;
   from: string;
   /** 빈 문자열은 절 구분 */
   lyrics: string[];
@@ -80,11 +81,10 @@ export function validateGift(raw: unknown, slug: string): ValidationResult {
   if (raw.slug !== undefined && raw.slug !== slug) return fail('slug 값이 주소와 달라요.');
 
   const texts: Record<string, string> = {};
-  const required: [key: 'title' | 'names' | 'date' | 'message' | 'from', label: string, max: number][] = [
+  const required: [key: 'title' | 'names' | 'date' | 'from', label: string, max: number][] = [
     ['title', '제목', LIMITS.title],
     ['names', '이름 표기', LIMITS.names],
     ['date', '날짜 표기', LIMITS.date],
-    ['message', '메시지', LIMITS.message],
     ['from', '보내는 이', LIMITS.from],
   ];
   for (const [key, label, max] of required) {
@@ -119,12 +119,16 @@ export function validateGift(raw: unknown, slug: string): ValidationResult {
     title: texts.title,
     names: texts.names,
     date: texts.date,
-    message: texts.message,
     from: texts.from,
     lyrics,
     audio: { mp3, wav },
   };
 
+  if (raw.message !== undefined && raw.message !== '') {
+    if (typeof raw.message !== 'string') return fail('메시지 형식이 맞지 않아요.');
+    if (raw.message.trim().length > LIMITS.message) return fail(`메시지는 ${LIMITS.message}자까지 쓸 수 있어요.`);
+    if (raw.message.trim()) gift.message = raw.message.trim();
+  }
   if (raw.song !== undefined && raw.song !== '') {
     if (typeof raw.song !== 'string') return fail('곡 제목 형식이 맞지 않아요.');
     const song = raw.song.trim();

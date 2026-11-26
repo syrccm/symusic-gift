@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import DownloadButtons from '../components/DownloadButtons';
 import LyricsCard from '../components/LyricsCard';
-import MessageCard from '../components/MessageCard';
 import PlayButton, { type PlayState } from '../components/PlayButton';
 import ProgressBar from '../components/ProgressBar';
 import ShareButton from '../components/ShareButton';
@@ -13,7 +12,7 @@ export default function GiftPage({ gift }: { gift: Gift }) {
   const theme = getTheme(gift.theme);
   const audioRef = useRef<HTMLAudioElement>(null);
 
-  // 모바일은 자동재생이 되지 않으므로, 버튼을 누른 뒤에 진행 바와 가사를 펼친다.
+  // 모바일은 자동재생이 되지 않으므로, 버튼을 누른 뒤에 진행 바를 보여 준다.
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -116,9 +115,7 @@ export default function GiftPage({ gift }: { gift: Gift }) {
           />
         </section>
 
-        {started && <LyricsCard lyrics={gift.lyrics} song={gift.song} theme={theme} />}
-
-        <MessageCard message={gift.message} theme={theme} />
+        <LyricsCard lyrics={gift.lyrics} song={gift.song} theme={theme} />
 
         <DownloadButtons gift={gift} theme={theme} />
 

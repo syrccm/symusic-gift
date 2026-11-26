@@ -8,7 +8,7 @@ interface Props {
   theme: Theme;
 }
 
-/** 페이지 안에서 스크롤되는 가사 카드 */
+/** 가사 전체를 페이지에 그대로 펼쳐 보여 주는 카드 */
 export default function LyricsCard({ lyrics, song, theme }: Props) {
   const stanzas = toStanzas(lyrics);
   if (stanzas.length === 0) return null;
@@ -30,10 +30,8 @@ export default function LyricsCard({ lyrics, song, theme }: Props) {
         )}
       </h2>
       <div
-        tabIndex={0}
-        role="region"
-        aria-label="가사"
-        className="max-h-[55vh] space-y-5 overflow-y-auto rounded-xl bg-slate-700/30 px-3 py-5 text-center text-base leading-7 text-gray-100 [-webkit-overflow-scrolling:touch] [overflow-wrap:anywhere] break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+        data-lyrics
+        className="space-y-5 break-keep rounded-xl bg-slate-700/30 px-3 py-5 text-center text-base leading-7 text-gray-100 [overflow-wrap:anywhere]"
       >
         {stanzas.map((lines, stanzaIndex) => (
           <p key={stanzaIndex}>

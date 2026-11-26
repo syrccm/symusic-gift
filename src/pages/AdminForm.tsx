@@ -7,8 +7,6 @@ import type { Gift } from '../lib/types';
 import { ui } from './adminUi';
 import GiftPage from './GiftPage';
 
-const DEFAULT_MESSAGE =
-  '평범한 날들을 함께하며 서로에게 가장 특별한 사람이 된 두 사람,\n이제 부부라는 이름으로 걸어갈 길을 축복합니다.\n\n두 분을 생각하며 노래 한 곡을 만들었습니다.\n기쁜 날에도, 고단한 날에도 이 노래가 두 분 곁에 머물길 바랍니다.\n\n하나님의 사랑 안에서 늘 평안하고 행복하세요.';
 const DEFAULT_FROM = '서영신 드림';
 
 interface Fields {
@@ -23,7 +21,6 @@ interface Fields {
   date: string;
   song: string;
   lyrics: string;
-  message: string;
   from: string;
 }
 
@@ -39,7 +36,6 @@ const EMPTY: Fields = {
   date: '',
   song: '',
   lyrics: '',
-  message: DEFAULT_MESSAGE,
   from: DEFAULT_FROM,
 };
 
@@ -119,7 +115,6 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
           date: gift.date,
           song: gift.song ?? '',
           lyrics: lyricsToText(gift.lyrics),
-          message: gift.message,
           from: gift.from,
         });
       })
@@ -179,7 +174,7 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
     setFields((current) => ({ ...current, [key]: value }));
   };
 
-  const setPlain = (key: 'song' | 'lyrics' | 'message' | 'from', value: string) => {
+  const setPlain = (key: 'song' | 'lyrics' | 'from', value: string) => {
     setError('');
     setFields((current) => ({ ...current, [key]: value }));
   };
@@ -222,7 +217,6 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
       title: fields.title,
       names: fields.names,
       date: fields.date,
-      message: fields.message,
       from: fields.from,
       lyrics: lyricsFromText(fields.lyrics),
       audio: audioFiles,
@@ -425,10 +419,6 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
           />
           <p className={ui.hint}>한 줄에 한 소절씩 붙여 넣고, 절 사이는 빈 줄로 띄워 주세요.</p>
         </div>
-        <label className={ui.label}>
-          메시지
-          <textarea rows={8} value={fields.message} maxLength={LIMITS.message} onChange={(event) => setPlain('message', event.target.value)} className={`${ui.input} leading-7`} />
-        </label>
         <label className={ui.label}>
           보내는 이
           <input value={fields.from} maxLength={LIMITS.from} onChange={(event) => setPlain('from', event.target.value)} className={ui.input} />
