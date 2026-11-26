@@ -1,0 +1,13 @@
+# Cloudflare Pages 프로젝트 설정 (정적 파일 + Functions)
+name = "symusic-gift"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+# 선물 저장소. 키 = slug, 값 = 선물 JSON
+[[kv_namespaces]]
+binding = "GIFTS"
+id = "6e3f9da89ece4e518f36408c384b3abe"
+
+# 비밀값은 여기에 적지 않고 `npx wrangler pages secret put` 으로 넣는다:
+#   ADMIN_PASSWORD, SESSION_SECRET, ANTHROPIC_API_KEY
+# 로컬 실행용 값은 .dev.vars 에 둔다(저장소에 올리지 않음).

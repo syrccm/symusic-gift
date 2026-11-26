@@ -1,56 +1,20 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
-import { loadGift, renderGiftHtml, siteOrigin } from './scripts/gifts.mjs';
+import { defineConfig } from 'vite';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
-const giftsDir = path.join(root, 'gifts');
-
-/**
- * 개발 서버에서 /g/{slug} 요청이 오면 gifts/{slug}.json 을 바로 읽어
- * 빌드 결과와 같은 방식으로 OG 메타와 초기 데이터를 넣어 준다.
- */
-function giftServePlugin(): Plugin {
-  return {
-    name: 'gift-serve',
-    apply: 'serve',
-    configureServer(server) {
-      server.watcher.add(giftsDir);
-      const reload = (file: string) => {
-        if (path.resolve(file).startsWith(giftsDir)) server.ws.send({ type: 'full-reload' });
-      };
-      server.watcher.on('add', reload);
-      server.watcher.on('change', reload);
-      server.watcher.on('unlink', reload);
-    },
-    // 미리보기 서버(npm run preview)는 Cloudflare Pages 처럼 /g/{slug} 에 선물별 HTML 을 내보낸다.
-    configurePreviewServer(server) {
-      const outDir = path.resolve(root, server.config.build.outDir);
-      server.middlewares.use((req, _res, next) => {
-        const match = /^\/g\/([^/?#]+)\/?(\?.*)?$/.exec(req.url ?? '');
-        if (match && existsSync(path.join(outDir, 'g', match[1], 'index.html'))) {
-          req.url = `/g/${match[1]}/index.html${match[2] ?? ''}`;
-        }
-        next();
-      });
-    },
-    transformIndexHtml: {
-      order: 'pre',
-      async handler(html, ctx) {
-        const match = /^\/g\/([^/?#]+)\/?(?:[?#].*)?$/.exec(ctx.originalUrl ?? '');
-        if (!match) return html;
-        const gift = await loadGift(root, decodeURIComponent(match[1]));
-        return gift ? renderGiftHtml(html, gift, siteOrigin()) : html;
-      },
-    },
-  };
-}
+// /g/{slug} 와 /api/admin/* 은 Cloudflare Pages Functions 가 처리한다.
+// 로컬에서 Functions 까지 보려면 `npm run preview`(wrangler pages dev)를 쓴다.
+// `npm run dev` 는 화면 작업용이며, 두 경로의 요청을 8788 포트의 wrangler 로 넘긴다.
+const PAGES_DEV = 'http://localhost:8788';
 
 export default defineConfig({
-  plugins: [react(), giftServePlugin()],
+  plugins: [react()],
   build: {
     target: 'es2020',
+  },
+  server: {
+    proxy: {
+      '/api': { target: PAGES_DEV, headers: { origin: PAGES_DEV } },
+      '/g/': { target: PAGES_DEV },
+    },
   },
 });

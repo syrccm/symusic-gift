@@ -4,6 +4,7 @@ import LyricsCard from '../components/LyricsCard';
 import MessageCard from '../components/MessageCard';
 import PlayButton, { type PlayState } from '../components/PlayButton';
 import ProgressBar from '../components/ProgressBar';
+import ShareButton from '../components/ShareButton';
 import { audioUrl, coverUrl, formatDate } from '../lib/gift';
 import { getTheme } from '../lib/theme';
 import type { Gift } from '../lib/types';
@@ -120,6 +121,8 @@ export default function GiftPage({ gift }: { gift: Gift }) {
         <MessageCard message={gift.message} theme={theme} />
 
         <DownloadButtons gift={gift} theme={theme} />
+
+        <ShareButton gift={gift} theme={theme} />
 
         <footer className="pt-2 text-center text-sm text-white/60">from {gift.from}</footer>
       </main>

@@ -2,109 +2,142 @@
 
 축하곡을 QR 코드로 전하는 작은 웹서비스입니다.
 받는 분이 QR 을 찍으면 `/g/{slug}` 페이지가 열리고, 축하 메시지와 함께 곡을 듣고 가사를 보며 MP3·WAV 를 내려받을 수 있습니다.
+선물은 관리자 화면(`/admin`)에서 만들며, 저장하면 배포 없이 바로 주소가 열립니다.
 
-- 사이트: https://gift.symusic.win (Cloudflare Pages, 정적)
-- 음원: 선물 전용 R2 공개 버킷 `https://gift-files.symusic.win/{slug}/{파일명}`
-- 구성: Vite + React + TypeScript + Tailwind
+- 사이트: https://gift.symusic.win (Cloudflare Pages + Pages Functions)
+- 관리자: https://gift.symusic.win/admin
+- 선물 저장소: Cloudflare KV `GIFTS` (키 = slug, 값 = 선물 JSON)
+- 음원: 선물 전용 R2 공개 버킷 `https://gift-files.symusic.win/{slug}/song.mp3`, `song.wav`
 
-## 새 선물 추가 절차
+## 새 선물 만들기
 
-### 1. JSON 작성
+### 1. 음원 올리기
 
-`gifts/sample.json` 을 복사해 `gifts/{slug}.json` 으로 저장하고 내용을 바꿉니다.
-slug 는 영문 소문자·숫자·하이픈(-)만 쓰고, 파일명과 `slug` 값을 같게 맞춥니다.
+R2 gift 버킷의 `{slug}/` 폴더에 `song.mp3` 와 `song.wav` 를 올립니다.
+slug 는 `20261205-arim` 처럼 날짜(YYYYMMDD) 뒤에 이름을 붙이며, 영문 소문자·숫자·하이픈(-)만 씁니다.
+
+### 2. 관리자 화면 열기
+
+`https://gift.symusic.win/admin` 에서 비밀번호로 로그인하고 [새 선물]을 누릅니다.
+로그인은 12시간 유지됩니다. 비밀번호를 5번 틀리면 15분 동안 잠깁니다.
+
+### 3. 청첩장 주소 불러오기
+
+청첩장 주소(https)를 넣고 [불러오기]를 누르면 신랑·신부 이름과 결혼 날짜가 채워지고, 인사말과 예식 시간이 참고용으로 표시됩니다.
+이름과 날짜에 맞춰 slug 앞부분(`YYYYMMDD-`), 제목, 이름 표기, 날짜 표기가 자동으로 채워집니다. 직접 고친 칸은 그 뒤로 자동으로 바뀌지 않습니다.
+
+- 연락처·계좌·주소는 가져오지 않습니다.
+- 화면을 자바스크립트로 그리는 청첩장은 인사말이 비어 있을 수 있습니다. 그럴 때는 이름과 날짜를 직접 입력해 주세요.
+- 주소 없이 처음부터 직접 입력해도 됩니다.
+
+### 4. 가사 붙여넣기
+
+slug 뒷부분, 곡 제목, 가사, 메시지, 보내는 이를 확인합니다.
+가사는 한 줄에 한 소절씩 붙여 넣고, 절 사이는 빈 줄로 띄웁니다.
+[음원 확인]에 두 파일이 ✓ 로 나오는지 봅니다. ✗ 여도 저장은 되지만, 파일을 올려야 곡이 재생됩니다.
+[미리보기]로 받는 분이 보게 될 화면을 저장 전에 확인할 수 있습니다.
+
+### 5. 저장
+
+[저장]을 누르면 바로 `https://gift.symusic.win/g/{slug}` 가 열립니다. 다른 지역에서는 반영까지 1분쯤 걸릴 수 있습니다.
+slug 는 저장한 뒤 바꿀 수 없습니다. 바꾸려면 새로 만들고 예전 것을 삭제해 주세요.
+
+### 6. QR 내려받기
+
+저장 화면이나 목록의 [QR] 로 1024px PNG 를 내려받아 인쇄합니다.
+인쇄 전에 휴대폰으로 QR 을 찍어 페이지가 열리고 곡이 재생되는지 확인해 주세요.
+
+## 선물 데이터
 
 | 필드 | 설명 |
 | --- | --- |
-| `slug` | 주소에 쓰이는 이름. 파일명과 같게 |
-| `title` | 예: `"결혼을 축하합니다"` |
+| `slug` | 주소에 쓰이는 이름 (KV 키와 같음) |
+| `title` | 예: `"OO & OO, 결혼을 축하합니다"`. 카카오톡 미리보기 제목으로도 쓰입니다 |
 | `names` | 예: `"OO & OO"` |
-| `date` | `"2026-12-05"` 형식이면 "2026년 12월 5일"로 보여 줍니다. 다른 형식은 적힌 그대로 보여 줍니다 |
-| `message` | 축하 메시지. 줄바꿈은 `\n` |
-| `from` | 보내는 사람 |
-| `lyrics` | 가사 한 줄씩의 문자열 배열. 빈 문자열 `""` 은 절 구분 |
-| `audio` | `{ "mp3": "파일명.mp3", "wav": "파일명.wav" }` — 폴더 없이 파일명만. 한글 파일명도 됩니다 |
-| `song` | (선택) 곡 제목. 가사 카드 머리글에 "♪ 곡 제목"으로 보이고, 카카오톡 미리보기 설명에 "날짜 · 축하곡 '곡 제목'"으로 들어갑니다 |
-| `cover` | (선택) `public/covers/` 안 이미지 파일명. 페이지 상단과 카카오톡 미리보기에 쓰입니다 |
+| `date` | 화면에 보이는 날짜. 예: `"2026년 12월 5일"` |
+| `song` | (선택) 곡 제목. 가사 카드 머리글에 "♪ 곡 제목"으로 보입니다 |
+| `message` | 축하 메시지 |
+| `from` | 보내는 이 |
+| `lyrics` | 가사 한 줄씩의 배열. 빈 문자열 `""` 은 절 구분 |
+| `audio` | `{ "mp3": "song.mp3", "wav": "song.wav" }` |
+| `cover` | (선택) `public/covers/` 안 이미지 파일명 |
 | `theme` | (선택) `purple`(기본) · `rose` · `gold` · `blue` · `green` |
 
-### 2. 음원 R2 업로드
+카카오톡 미리보기 설명은 "날짜 · 축하곡 '곡 제목'" 으로 만들어집니다.
+`cover` 와 `theme` 은 관리자 화면에 칸이 없습니다. 필요하면 `gifts/*.json` 을 고쳐 `npm run seed:remote` 로 넣습니다.
 
-선물 전용 R2 버킷의 `{slug}/` 폴더에 MP3·WAV 를 올립니다. 파일명은 JSON 의 `audio` 와 같게 합니다.
-올린 뒤 두 주소가 열리는지 확인해 주세요.
+## 구성
+
+```
+functions/g/[slug].ts       /g/{slug}: KV 에서 읽어 OG 메타와 초기 데이터를 넣은 HTML 응답 (없으면 404)
+functions/api/admin/        관리자 API: login, logout, gifts, gifts/{slug}, extract, audio-check
+server/                     Functions 가 쓰는 코드 (세션 쿠키, HTML 삽입, 청첩장 추출)
+shared/gift.ts              화면과 서버가 함께 쓰는 선물 규칙 (타입, 검증, 주소)
+src/                        화면 (React): 선물 페이지, 관리자 화면
+gifts/                      KV 에 넣을 때 쓰는 선물 JSON 원본 (sample, 20261205-arim)
+scripts/seed-kv.mjs         gifts/*.json 을 KV 에 넣는 스크립트
+wrangler.toml               Pages 설정 (빌드 폴더, KV 바인딩)
+```
+
+## 처음 설정 (한 번만)
+
+KV 네임스페이스는 `npx wrangler kv namespace create GIFTS` 로 만들었고, id 는 `wrangler.toml` 에 적혀 있습니다.
+비밀값 3개는 Pages 프로젝트에 넣습니다. 값은 저장소에 적지 않습니다.
+
+```powershell
+npx wrangler pages secret put ADMIN_PASSWORD --project-name symusic-gift
+npx wrangler pages secret put SESSION_SECRET --project-name symusic-gift
+npx wrangler pages secret put ANTHROPIC_API_KEY --project-name symusic-gift
+```
+
+- `ADMIN_PASSWORD`: 관리자 화면 비밀번호
+- `SESSION_SECRET`: 로그인 쿠키 서명용 32바이트 랜덤 값. 바꾸면 모든 로그인이 풀립니다
+- `ANTHROPIC_API_KEY`: 청첩장 추출용. 없거나 호출에 실패하면 미리보기 정보(og)만으로 채웁니다
+
+비밀값은 다음 배포부터 적용됩니다. 기존 선물 JSON 을 KV 에 넣으려면:
 
 ```bash
-curl -I https://gift-files.symusic.win/{slug}/파일명.mp3
-curl -I https://gift-files.symusic.win/{slug}/파일명.wav
+npm run seed:remote
 ```
 
-### 3. 빌드
+## 배포
+
+화면이나 Functions 코드를 고쳤을 때만 배포합니다. 선물을 만들거나 고칠 때는 배포가 필요 없습니다.
 
 ```bash
-npm run build
+npm run deploy
+# = npm run build && npx wrangler pages deploy dist --project-name symusic-gift --branch main
 ```
 
-타입 검사 → 사이트 빌드 → 선물별 페이지(`dist/g/{slug}/index.html`)와 QR(`qr/{slug}.png`) 생성 순서로 진행됩니다.
-JSON 에 빠진 값이 있거나, 생성된 페이지에 카카오톡 미리보기 정보(og:title·og:description·og:image)가 없거나, QR 이 만들어지지 않으면 빌드가 멈추고 이유를 알려 줍니다.
+## 로컬 확인
 
-QR 에 담기는 주소는 `SITE_ORIGIN` 환경변수 + `/g/{slug}` 입니다. 기본값은 `https://gift.symusic.win` 입니다.
+`.dev.vars` 파일에 로컬용 비밀값을 둡니다(저장소에 올리지 않음).
+
+```
+ADMIN_PASSWORD=로컬에서 쓸 비밀번호
+SESSION_SECRET=아무 긴 문자열
+```
 
 ```bash
-# 다른 주소로 QR 을 만들 때 (PowerShell)
-$env:SITE_ORIGIN = "https://example.com"; npm run build
+npm install          # 처음 한 번
+npm run seed:local   # gifts/*.json 을 로컬 KV 에 넣기
+npm run preview      # 빌드 후 http://localhost:8788 (Functions 포함)
 ```
 
-### 4. 배포
+- `http://localhost:8788/g/sample`, `http://localhost:8788/admin` 으로 확인합니다.
+- 로컬 KV 는 `.wrangler/` 폴더에 저장되며 실제 KV 와 별개입니다.
+- `ANTHROPIC_API_KEY` 를 `.dev.vars` 에 넣지 않으면 청첩장 추출은 og 메타만으로 동작합니다.
+- 화면만 빠르게 고칠 때는 `npm run preview` 를 켜 둔 채 다른 터미널에서 `npm run dev` 를 쓰면, `/api` 와 `/g/` 요청이 8788 포트로 넘어갑니다.
 
 ```bash
-npx wrangler pages deploy dist --project-name symusic-gift --branch main
-```
-
-빌드와 배포를 한 번에 하려면 `npm run deploy` 를 씁니다.
-
-### 5. QR 인쇄
-
-`qr/{slug}.png` (1024px, 여백 포함)를 인쇄합니다. `qr/` 폴더는 빌드할 때마다 새로 만들어지며 저장소에는 올리지 않습니다.
-인쇄 전에 휴대폰으로 QR 을 찍어 페이지가 열리고 곡이 재생되는지 확인해 주세요.
-
-## 로컬 미리보기
-
-```bash
-npm install        # 처음 한 번
-npm run dev        # http://localhost:5173/g/sample
-```
-
-`npm run dev` 는 `gifts/{slug}.json` 을 바로 읽어 보여 주므로, JSON 을 고치면 화면이 새로 고쳐집니다.
-
-빌드 결과 그대로 확인하려면:
-
-```bash
-npm run build
-npm run preview    # http://localhost:4173/g/sample
-```
-
-## 그 밖의 명령
-
-```bash
-npm run typecheck  # 타입 검사
-npm run lint       # 린트
-```
-
-## 폴더 구성
-
-```
-gifts/            선물 JSON (파일 하나가 선물 하나)
-public/covers/    커버 이미지
-public/og-default.png  커버가 없을 때 쓰는 미리보기 이미지
-scripts/gifts.mjs        JSON 읽기·검증, HTML 삽입 (개발 서버·빌드 공용)
-scripts/build-gifts.mjs  선물별 HTML·QR 생성과 결과 검증
-src/              화면 (React)
-qr/               QR PNG (빌드 산출물, 저장소 제외)
+npm run typecheck    # 타입 검사
+npm run lint         # 린트
 ```
 
 ## 참고
 
 - 모바일 브라우저는 자동재생을 막으므로 "축하곡 듣기" 버튼을 눌러야 재생됩니다.
 - 저장 버튼은 주소 뒤에 `?dl=1` 을 붙여 새 탭으로 엽니다(Cloudflare 규칙으로 첨부 파일로 내려받힘).
+- "가족·친구에게 공유하기"는 공유 창을 열고, 열 수 없는 브라우저에서는 주소를 복사합니다.
 - 검색엔진에 노출되지 않도록 모든 페이지에 `noindex` 를 넣었습니다.
-- 없는 주소는 `dist/404.html` 이 "선물을 찾을 수 없어요" 안내를 보여 줍니다.
+- 청첩장 불러오기는 https 공개 주소만 받으며, 내부망 주소·IP 주소·2MB 넘는 페이지·3번 넘는 이동은 막습니다.

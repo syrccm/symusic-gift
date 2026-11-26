@@ -7,3 +7,4 @@ qr/
 .env.*
 *.log
 .DS_Store
+.dev.vars
