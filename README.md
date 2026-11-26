@@ -4,7 +4,7 @@
 받는 분이 QR 을 찍으면 `/g/{slug}` 페이지가 열리고, 축하 메시지와 함께 곡을 듣고 가사를 보며 MP3·WAV 를 내려받을 수 있습니다.
 
 - 사이트: https://gift.symusic.win (Cloudflare Pages, 정적)
-- 음원: R2 공개 버킷 `https://files.symusic.win/gift/{slug}/`
+- 음원: 선물 전용 R2 공개 버킷 `https://gift-files.symusic.win/{slug}/{파일명}`
 - 구성: Vite + React + TypeScript + Tailwind
 
 ## 새 선물 추가 절차
@@ -24,13 +24,19 @@ slug 는 영문 소문자·숫자·하이픈(-)만 쓰고, 파일명과 `slug` �
 | `from` | 보내는 사람 |
 | `lyrics` | 가사 한 줄씩의 문자열 배열. 빈 문자열 `""` 은 절 구분 |
 | `audio` | `{ "mp3": "파일명.mp3", "wav": "파일명.wav" }` — 폴더 없이 파일명만. 한글 파일명도 됩니다 |
+| `song` | (선택) 곡 제목. 가사 카드 머리글에 "♪ 곡 제목"으로 보이고, 카카오톡 미리보기 설명에 "날짜 · 축하곡 '곡 제목'"으로 들어갑니다 |
 | `cover` | (선택) `public/covers/` 안 이미지 파일명. 페이지 상단과 카카오톡 미리보기에 쓰입니다 |
 | `theme` | (선택) `purple`(기본) · `rose` · `gold` · `blue` · `green` |
 
 ### 2. 음원 R2 업로드
 
-R2 버킷의 `gift/{slug}/` 폴더에 MP3·WAV 를 올립니다. 파일명은 JSON 의 `audio` 와 같게 합니다.
-올린 뒤 `https://files.symusic.win/gift/{slug}/파일명.mp3` 가 열리는지 확인해 주세요.
+선물 전용 R2 버킷의 `{slug}/` 폴더에 MP3·WAV 를 올립니다. 파일명은 JSON 의 `audio` 와 같게 합니다.
+올린 뒤 두 주소가 열리는지 확인해 주세요.
+
+```bash
+curl -I https://gift-files.symusic.win/{slug}/파일명.mp3
+curl -I https://gift-files.symusic.win/{slug}/파일명.wav
+```
 
 ### 3. 빌드
 

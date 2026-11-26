@@ -10,8 +10,10 @@ export interface Gift {
   from: string;
   /** 빈 문자열은 절 구분 */
   lyrics: string[];
-  /** R2 의 gift/{slug}/ 아래 파일명 */
+  /** R2 버킷의 {slug}/ 아래 파일명 */
   audio: { mp3: string; wav: string };
+  /** 곡 제목. 있으면 가사 카드 머리글과 미리보기 설명에 쓰인다 */
+  song?: string;
   /** public/covers/ 안 이미지 파일명 */
   cover?: string;
   theme?: ThemeKey;

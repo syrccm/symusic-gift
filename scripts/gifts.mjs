@@ -57,6 +57,7 @@ export function validateGift(raw, fileSlug) {
       wav: fileName(raw.audio.wav, 'audio.wav'),
     },
   };
+  if (raw.song !== undefined && raw.song !== '') gift.song = text(raw.song, 'song');
   if (raw.cover !== undefined && raw.cover !== '') gift.cover = fileName(raw.cover, 'cover');
   if (raw.theme !== undefined && raw.theme !== '') {
     if (!THEMES.includes(raw.theme)) fail(`"theme" 은 ${THEMES.join(', ')} 중 하나로 적어 주세요.`);
@@ -151,16 +152,25 @@ function replaceData(template, gift) {
   );
 }
 
-function firstLine(message) {
-  const line = message.split('\n').find((part) => part.trim()) ?? '';
-  return line.length > 100 ? `${line.slice(0, 99)}…` : line.trim();
+/** "2026-12-05" → "2026년 12월 5일". 다른 형식은 적힌 그대로. (src/lib/gift.ts 의 formatDate 와 같은 규칙) */
+function formatDate(date) {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(date);
+  if (!match) return date;
+  return `${Number(match[1])}년 ${Number(match[2])}월 ${Number(match[3])}일`;
+}
+
+/** 미리보기 설명: 날짜와 곡 제목. 메시지 본문은 넣지 않는다. */
+function giftDescription(gift) {
+  const date = formatDate(gift.date);
+  return gift.song ? `${date} · 축하곡 '${gift.song}'` : `${date} · 축하곡 선물`;
 }
 
 /** 선물 하나의 OG 메타 값. 빌드 검증에서도 같은 값을 기대값으로 쓴다. */
 export function giftMeta(gift, origin) {
   return {
-    title: `${gift.title} — ${gift.names}`,
-    description: firstLine(gift.message),
+    // 제목에 이미 이름이 들어 있으면 이름을 한 번 더 붙이지 않는다.
+    title: gift.title.includes(gift.names) ? gift.title : `${gift.title} — ${gift.names}`,
+    description: giftDescription(gift),
     image: gift.cover
       ? `${origin}/covers/${encodeURIComponent(gift.cover)}`
       : `${origin}/og-default.png`,

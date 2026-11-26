@@ -1,6 +1,7 @@
 import type { Gift } from './types';
 
-const FILES_ORIGIN = 'https://files.symusic.win';
+/** 선물 음원 전용 R2 버킷. 파일은 {slug}/{파일명} 에 있다. */
+const FILES_ORIGIN = 'https://gift-files.symusic.win';
 
 /** /g/{slug} 경로에서 slug 를 꺼낸다. 선물 경로가 아니면 null. */
 export function slugFromPath(pathname: string): string | null {
@@ -26,7 +27,7 @@ export function readInitialGift(): Gift | null {
 
 /** 음원 주소. 한글 파일명도 쓸 수 있도록 파일명을 인코딩한다. */
 export function audioUrl(slug: string, fileName: string): string {
-  return `${FILES_ORIGIN}/gift/${encodeURIComponent(slug)}/${encodeURIComponent(fileName)}`;
+  return `${FILES_ORIGIN}/${encodeURIComponent(slug)}/${encodeURIComponent(fileName)}`;
 }
 
 /** 내려받기 주소. ?dl=1 이 붙으면 첨부 파일로 내려받힌다. */

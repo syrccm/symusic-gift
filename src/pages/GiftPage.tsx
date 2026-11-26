@@ -115,7 +115,7 @@ export default function GiftPage({ gift }: { gift: Gift }) {
           />
         </section>
 
-        {started && <LyricsCard lyrics={gift.lyrics} theme={theme} />}
+        {started && <LyricsCard lyrics={gift.lyrics} song={gift.song} theme={theme} />}
 
         <MessageCard message={gift.message} theme={theme} />
 
