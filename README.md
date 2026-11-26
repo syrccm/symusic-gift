@@ -51,7 +51,7 @@ $env:SITE_ORIGIN = "https://example.com"; npm run build
 ### 4. 배포
 
 ```bash
-npx wrangler pages deploy dist --project-name symusic-gift
+npx wrangler pages deploy dist --project-name symusic-gift --branch main
 ```
 
 빌드와 배포를 한 번에 하려면 `npm run deploy` 를 씁니다.
