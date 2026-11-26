@@ -55,10 +55,6 @@ export interface ExtractResult {
   groom: string;
   bride: string;
   date: string;
-  time: string;
-  greeting: string;
-  ogTitle: string;
-  ogDescription: string;
   note?: string;
 }
 

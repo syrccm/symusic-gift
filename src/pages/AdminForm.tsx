@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_AUDIO, LIMITS, slugError, validateGift } from '../../shared/gift';
-import { adminApi, ApiError, type AudioCheck, type ExtractResult } from '../lib/adminApi';
+import { adminApi, ApiError, type AudioCheck } from '../lib/adminApi';
 import { formatDate, giftUrl, lyricsFromText, lyricsToText } from '../lib/gift';
 import { downloadGiftQr, giftQrDataUrl } from '../lib/qr';
+import { romanizeGivenName } from '../lib/romanize';
 import type { Gift } from '../lib/types';
 import { ui } from './adminUi';
 import GiftPage from './GiftPage';
@@ -10,47 +11,53 @@ import GiftPage from './GiftPage';
 const DEFAULT_FROM = '서영신 드림';
 
 interface Fields {
-  // 청첩장에서 불러오는 칸
+  // 새 선물: 청첩장에서 불러오거나 직접 넣는 칸
   groom: string;
   bride: string;
   weddingDate: string;
-  // 선물에 저장되는 칸
+  // 선물 코드와 관리자가 넣는 칸
   slug: string;
+  song: string;
+  lyrics: string;
+  // 자동으로 만들어지는 칸. 수정 화면의 '자세히'에서만 보인다.
   title: string;
   names: string;
   date: string;
-  song: string;
-  lyrics: string;
   from: string;
 }
-
-type AutoKey = 'slug' | 'title' | 'names' | 'date';
 
 const EMPTY: Fields = {
   groom: '',
   bride: '',
   weddingDate: '',
   slug: '',
+  song: '',
+  lyrics: '',
   title: '',
   names: '',
   date: '',
-  song: '',
-  lyrics: '',
   from: DEFAULT_FROM,
 };
 
-/** 신랑·신부·날짜가 바뀌면, 관리자가 직접 고치지 않은 칸의 기본값을 다시 채운다. */
-function withDefaults(fields: Fields, edited: Set<AutoKey>): Fields {
-  const next = { ...fields };
-  const groom = fields.groom.trim();
-  const bride = fields.bride.trim();
-  const pair = groom && bride ? `${groom} & ${bride}` : '';
-  if (!edited.has('names')) next.names = pair;
-  if (!edited.has('title')) next.title = pair ? `${pair}, 결혼을 축하합니다` : '';
-  const iso = /^\d{4}-\d{2}-\d{2}$/.test(fields.weddingDate) ? fields.weddingDate : '';
-  if (!edited.has('date')) next.date = iso ? formatDate(iso) : '';
-  if (!edited.has('slug')) next.slug = iso ? `${iso.replace(/-/g, '')}-` : '';
-  return next;
+function isIsoDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/** 선물 코드 제안: "YYYYMMDD-" + 신부 이름 로마자. 로마자로 바꿀 수 없으면 날짜까지만 채운다. */
+function suggestSlug(weddingDate: string, bride: string): string {
+  if (!isIsoDate(weddingDate)) return '';
+  return `${weddingDate.replace(/-/g, '')}-${romanizeGivenName(bride)}`.slice(0, LIMITS.slug);
+}
+
+/** 신랑·신부·날짜로 제목, 이름 표기, 날짜 표기를 만든다. */
+function autoTexts(fields: Fields): Pick<Fields, 'title' | 'names' | 'date' | 'from'> {
+  const pair = `${fields.groom.trim()} & ${fields.bride.trim()}`;
+  return {
+    title: `${pair}, 결혼을 축하합니다`,
+    names: pair,
+    date: formatDate(fields.weddingDate),
+    from: DEFAULT_FROM,
+  };
 }
 
 function cleanSlug(value: string): string {
@@ -71,13 +78,13 @@ interface Props {
 export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }: Props) {
   const isNew = editingSlug === null;
   const [fields, setFields] = useState<Fields>(EMPTY);
-  const [edited, setEdited] = useState<Set<AutoKey>>(new Set());
+  const [slugEdited, setSlugEdited] = useState(false);
   const [original, setOriginal] = useState<Gift | null>(null);
   const [loading, setLoading] = useState(!isNew);
 
   const [inviteUrl, setInviteUrl] = useState('');
   const [extracting, setExtracting] = useState(false);
-  const [extracted, setExtracted] = useState<ExtractResult | null>(null);
+  const [extractNote, setExtractNote] = useState('');
   const [extractError, setExtractError] = useState('');
 
   const [audio, setAudio] = useState<AudioCheck | null>(null);
@@ -106,15 +113,14 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
       .then((gift) => {
         if (cancelled) return;
         setOriginal(gift);
-        setEdited(new Set<AutoKey>(['slug', 'title', 'names', 'date']));
         setFields({
           ...EMPTY,
           slug: gift.slug,
+          song: gift.song ?? '',
+          lyrics: lyricsToText(gift.lyrics),
           title: gift.title,
           names: gift.names,
           date: gift.date,
-          song: gift.song ?? '',
-          lyrics: lyricsToText(gift.lyrics),
           from: gift.from,
         });
       })
@@ -131,7 +137,7 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
     };
   }, [editingSlug, onUnauthorized]);
 
-  // 음원 확인: slug 가 정해지면 잠시 뒤 HEAD 로 확인
+  // 음원 확인: 선물 코드가 정해지면 잠시 뒤 HEAD 로 확인
   const audioFiles = original?.audio ?? DEFAULT_AUDIO;
   const slugOk = !slugError(fields.slug);
   useEffect(() => {
@@ -161,22 +167,27 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
   const audioShown = slugOk && audio?.slug === fields.slug ? audio : null;
   const audioMissing = audioShown !== null && audioState === 'done' && (!audioShown.mp3.ok || !audioShown.wav.ok);
 
-  /** 청첩장 칸: 바뀌면 기본값을 다시 채운다 */
+  /** 신랑·신부·날짜: 바뀌면 선물 코드 제안도 따라 바뀐다(직접 고친 뒤에는 그대로 둔다) */
+  const applySource = (current: Fields, patch: Partial<Pick<Fields, 'groom' | 'bride' | 'weddingDate'>>): Fields => {
+    const next = { ...current, ...patch };
+    if (!slugEdited) next.slug = suggestSlug(next.weddingDate, next.bride);
+    return next;
+  };
+
   const setSource = (key: 'groom' | 'bride' | 'weddingDate', value: string) => {
     setError('');
-    setFields((current) => withDefaults({ ...current, [key]: value }, edited));
+    setFields((current) => applySource(current, { [key]: value }));
   };
 
-  /** 자동으로 채워지는 칸: 직접 고치면 그 뒤로는 자동으로 바꾸지 않는다 */
-  const setAuto = (key: AutoKey, value: string) => {
+  const setField = (key: 'song' | 'lyrics' | 'title' | 'names' | 'date' | 'from', value: string) => {
     setError('');
-    setEdited((current) => new Set(current).add(key));
     setFields((current) => ({ ...current, [key]: value }));
   };
 
-  const setPlain = (key: 'song' | 'lyrics' | 'from', value: string) => {
+  const setSlug = (value: string) => {
     setError('');
-    setFields((current) => ({ ...current, [key]: value }));
+    setSlugEdited(true);
+    setFields((current) => ({ ...current, slug: cleanSlug(value) }));
   };
 
   const extract = async () => {
@@ -188,19 +199,19 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
     }
     setExtracting(true);
     setExtractError('');
+    setExtractNote('');
     try {
       const result = await adminApi.extract(url);
-      setExtracted(result);
+      setExtractNote(
+        result.note ??
+          (result.groom && result.bride && result.date ? '' : '일부만 찾았어요. 빈 칸은 직접 입력해 주세요.'),
+      );
       setFields((current) =>
-        withDefaults(
-          {
-            ...current,
-            groom: result.groom || current.groom,
-            bride: result.bride || current.bride,
-            weddingDate: result.date || current.weddingDate,
-          },
-          edited,
-        ),
+        applySource(current, {
+          groom: result.groom || current.groom,
+          bride: result.bride || current.bride,
+          weddingDate: result.date || current.weddingDate,
+        }),
       );
     } catch (caught) {
       setExtractError(handleApiError(caught, '청첩장을 불러오지 못했어요.'));
@@ -211,20 +222,34 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
 
   /** 폼 내용으로 선물 데이터를 만든다. 문제가 있으면 안내 문구를 보여 주고 null. */
   const buildGift = (): Gift | null => {
+    if (isNew && (!fields.groom.trim() || !fields.bride.trim() || !isIsoDate(fields.weddingDate))) {
+      setError('신랑 이름, 신부 이름, 결혼 날짜를 모두 입력해 주세요.');
+      return null;
+    }
+    if (!fields.song.trim()) {
+      setError('곡 제목을 입력해 주세요.');
+      return null;
+    }
+    const lyrics = lyricsFromText(fields.lyrics);
+    if (lyrics.length === 0) {
+      setError('가사를 붙여 넣어 주세요.');
+      return null;
+    }
+
+    const texts = isNew
+      ? autoTexts(fields)
+      : { title: fields.title, names: fields.names, date: fields.date, from: fields.from };
     const draft: Record<string, unknown> = {
       ...(original ?? {}),
+      ...texts,
       slug: fields.slug,
-      title: fields.title,
-      names: fields.names,
-      date: fields.date,
-      from: fields.from,
-      lyrics: lyricsFromText(fields.lyrics),
-      audio: audioFiles,
       song: fields.song.trim(),
+      lyrics,
+      audio: audioFiles,
     };
     const checked = validateGift(draft, fields.slug);
     if (!checked.ok) {
-      setError(checked.error);
+      setError(checked.error.replace(/slug/g, '선물 코드'));
       return null;
     }
     setError('');
@@ -240,7 +265,7 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
       setSaved({ gift: stored, qr: await giftQrDataUrl(stored.slug) });
       window.scrollTo({ top: 0 });
     } catch (caught) {
-      setError(handleApiError(caught, '저장하지 못했어요.'));
+      setError(handleApiError(caught, '저장하지 못했어요.').replace(/slug/g, '선물 코드'));
     } finally {
       setSaving(false);
     }
@@ -289,7 +314,8 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
 
   if (loading) return <p className="text-white/60">불러오는 중…</p>;
 
-  const slugHint = fields.slug && !slugOk ? slugError(fields.slug) : null;
+  const slugHint = fields.slug && !slugOk ? slugError(fields.slug)?.replace(/slug/g, '선물 코드') : null;
+  const auto = isNew && fields.groom.trim() && fields.bride.trim() && isIsoDate(fields.weddingDate) ? autoTexts(fields) : null;
 
   return (
     <div className="space-y-5">
@@ -301,71 +327,60 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
       </div>
 
       <section className={ui.card}>
-        <h3 className="font-medium text-purple-100">1. 청첩장에서 불러오기</h3>
-        <div>
-          <label className={ui.label} htmlFor="invite-url">
-            청첩장 주소
-          </label>
-          <div className="mt-1 flex gap-2">
-            <input
-              id="invite-url"
-              type="url"
-              inputMode="url"
-              placeholder="https://"
-              value={inviteUrl}
-              onChange={(event) => setInviteUrl(event.target.value)}
-              className={`${ui.input} mt-0 min-w-0 flex-1`}
-            />
-            <button type="button" className={`${ui.secondary} flex-shrink-0`} onClick={extract} disabled={extracting || !inviteUrl.trim()}>
-              {extracting ? '불러오는 중…' : '불러오기'}
-            </button>
-          </div>
-          <p className={ui.hint}>이름·날짜·인사말만 가져와요. 연락처·계좌·주소는 가져오지 않아요. 주소 없이 직접 입력해도 돼요.</p>
-        </div>
-        {extractError && (
-          <p role="alert" className={ui.error}>
-            {extractError}
-          </p>
-        )}
-        {extracted?.note && <p className={ui.notice}>{extracted.note}</p>}
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className={ui.label}>
-            신랑
-            <input value={fields.groom} maxLength={20} onChange={(event) => setSource('groom', event.target.value)} className={ui.input} />
-          </label>
-          <label className={ui.label}>
-            신부
-            <input value={fields.bride} maxLength={20} onChange={(event) => setSource('bride', event.target.value)} className={ui.input} />
-          </label>
-          <label className={ui.label}>
-            결혼 날짜
-            <input type="date" value={fields.weddingDate} onChange={(event) => setSource('weddingDate', event.target.value)} className={ui.input} />
-          </label>
-        </div>
-
-        {extracted && (extracted.greeting || extracted.time || extracted.ogTitle || extracted.ogDescription) && (
-          <div className="space-y-2 rounded-lg bg-slate-800/60 p-3 text-sm text-white/75">
-            <p className="font-medium text-purple-200">참고용 (선물에는 저장되지 않아요)</p>
-            {extracted.time && <p>예식 시간: {extracted.time}</p>}
-            {extracted.greeting && <p className="max-h-48 overflow-y-auto whitespace-pre-line break-keep">{extracted.greeting}</p>}
-            {extracted.source === 'og' && (
-              <p className="break-keep [overflow-wrap:anywhere]">
-                {extracted.ogTitle}
-                {extracted.ogTitle && extracted.ogDescription ? ' — ' : ''}
-                {extracted.ogDescription}
+        {isNew && (
+          <>
+            <div>
+              <label className={ui.label} htmlFor="invite-url">
+                청첩장 주소
+              </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  id="invite-url"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://"
+                  value={inviteUrl}
+                  onChange={(event) => setInviteUrl(event.target.value)}
+                  className={`${ui.input} mt-0 min-w-0 flex-1`}
+                />
+                <button type="button" className={`${ui.secondary} flex-shrink-0`} onClick={extract} disabled={extracting || !inviteUrl.trim()}>
+                  {extracting ? '불러오는 중…' : '불러오기'}
+                </button>
+              </div>
+              <p className={ui.hint}>신랑·신부 이름과 결혼 날짜만 가져와요. 주소 없이 아래 칸에 직접 입력해도 돼요.</p>
+            </div>
+            {extractError && (
+              <p role="alert" className={ui.error}>
+                {extractError}
               </p>
             )}
-          </div>
-        )}
-      </section>
+            {extractNote && <p className={ui.notice}>{extractNote}</p>}
 
-      <section className={ui.card}>
-        <h3 className="font-medium text-purple-100">2. 선물 내용</h3>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className={ui.label}>
+                신랑
+                <input id="gift-groom" value={fields.groom} maxLength={20} onChange={(event) => setSource('groom', event.target.value)} className={ui.input} />
+              </label>
+              <label className={ui.label}>
+                신부
+                <input id="gift-bride" value={fields.bride} maxLength={20} onChange={(event) => setSource('bride', event.target.value)} className={ui.input} />
+              </label>
+              <label className={ui.label}>
+                결혼 날짜
+                <input id="gift-wedding-date" type="date" value={fields.weddingDate} onChange={(event) => setSource('weddingDate', event.target.value)} className={ui.input} />
+              </label>
+            </div>
+            {auto && (
+              <p className="break-keep rounded-lg bg-slate-800/60 px-3 py-2 text-sm text-white/70">
+                자동으로 들어가요: {auto.title} · {auto.date} · from {auto.from}
+              </p>
+            )}
+          </>
+        )}
 
         <div>
           <label className={ui.label} htmlFor="gift-slug">
-            slug (주소 뒷부분)
+            선물 코드 (주소 뒷부분)
           </label>
           <input
             id="gift-slug"
@@ -376,35 +391,21 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            onChange={(event) => setAuto('slug', cleanSlug(event.target.value))}
+            onChange={(event) => setSlug(event.target.value)}
             className={`${ui.input} font-mono`}
           />
           <p className={ui.hint}>
             {isNew
-              ? '날짜(YYYYMMDD-) 뒤에 영문 소문자·숫자·하이픈으로 이름을 붙여 주세요. 저장한 뒤에는 바꿀 수 없어요.'
-              : 'slug 는 바꿀 수 없어요.'}
+              ? '결혼 날짜와 신부 이름으로 자동으로 채워져요. 고쳐 쓸 수 있고, 영문 소문자·숫자·하이픈만 쓸 수 있어요. 저장한 뒤에는 바꿀 수 없어요.'
+              : '선물 코드는 바꿀 수 없어요.'}
           </p>
           {slugHint && <p className="mt-1 text-sm text-amber-200">{slugHint}</p>}
           {slugOk && <p className="mt-1 break-all font-mono text-sm text-purple-200">{giftUrl(fields.slug)}</p>}
         </div>
 
         <label className={ui.label}>
-          제목
-          <input value={fields.title} maxLength={LIMITS.title} onChange={(event) => setAuto('title', event.target.value)} className={ui.input} />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className={ui.label}>
-            이름 표기
-            <input value={fields.names} maxLength={LIMITS.names} onChange={(event) => setAuto('names', event.target.value)} className={ui.input} />
-          </label>
-          <label className={ui.label}>
-            날짜 표기
-            <input value={fields.date} maxLength={LIMITS.date} placeholder="2026년 12월 5일" onChange={(event) => setAuto('date', event.target.value)} className={ui.input} />
-          </label>
-        </div>
-        <label className={ui.label}>
           곡 제목
-          <input value={fields.song} maxLength={LIMITS.song} onChange={(event) => setPlain('song', event.target.value)} className={ui.input} />
+          <input id="gift-song" value={fields.song} maxLength={LIMITS.song} onChange={(event) => setField('song', event.target.value)} className={ui.input} />
         </label>
         <div>
           <label className={ui.label} htmlFor="gift-lyrics">
@@ -414,25 +415,45 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
             id="gift-lyrics"
             rows={12}
             value={fields.lyrics}
-            onChange={(event) => setPlain('lyrics', event.target.value)}
+            onChange={(event) => setField('lyrics', event.target.value)}
             className={`${ui.input} leading-7`}
           />
           <p className={ui.hint}>한 줄에 한 소절씩 붙여 넣고, 절 사이는 빈 줄로 띄워 주세요.</p>
         </div>
-        <label className={ui.label}>
-          보내는 이
-          <input value={fields.from} maxLength={LIMITS.from} onChange={(event) => setPlain('from', event.target.value)} className={ui.input} />
-        </label>
+
+        {!isNew && (
+          <details className="rounded-lg bg-slate-800/50 px-3 py-2">
+            <summary className="cursor-pointer py-1 text-sm font-medium text-purple-200">자세히 (제목 · 이름 · 날짜 · 보내는 이)</summary>
+            <div className="space-y-3 pb-2 pt-3">
+              <label className={ui.label}>
+                제목
+                <input id="gift-title" value={fields.title} maxLength={LIMITS.title} onChange={(event) => setField('title', event.target.value)} className={ui.input} />
+              </label>
+              <label className={ui.label}>
+                이름 표기
+                <input id="gift-names" value={fields.names} maxLength={LIMITS.names} onChange={(event) => setField('names', event.target.value)} className={ui.input} />
+              </label>
+              <label className={ui.label}>
+                날짜 표기
+                <input id="gift-date" value={fields.date} maxLength={LIMITS.date} onChange={(event) => setField('date', event.target.value)} className={ui.input} />
+              </label>
+              <label className={ui.label}>
+                보내는 이
+                <input id="gift-from" value={fields.from} maxLength={LIMITS.from} onChange={(event) => setField('from', event.target.value)} className={ui.input} />
+              </label>
+            </div>
+          </details>
+        )}
       </section>
 
       <section className={ui.card}>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-medium text-purple-100">3. 음원 확인</h3>
+          <h3 className="font-medium text-purple-100">음원 확인</h3>
           <button type="button" className={ui.small} disabled={!slugOk || audioState === 'checking'} onClick={() => setAudioTick((tick) => tick + 1)}>
             다시 확인
           </button>
         </div>
-        {!slugOk && <p className="text-sm text-white/55">slug 를 입력하면 확인해요.</p>}
+        {!slugOk && <p className="text-sm text-white/55">선물 코드가 정해지면 확인해요.</p>}
         {slugOk && audioState === 'checking' && <p className="text-sm text-white/65">확인하는 중…</p>}
         {slugOk && audioState === 'error' && <p className={ui.notice}>음원을 확인하지 못했어요. [다시 확인]을 눌러 주세요.</p>}
         {audioShown && audioState === 'done' && (

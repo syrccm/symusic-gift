@@ -1,4 +1,4 @@
-// POST /api/admin/extract { url } : 청첩장 주소에서 이름·날짜·인사말 추출
+// POST /api/admin/extract { url } : 청첩장 주소에서 신랑·신부 이름과 결혼 날짜 추출
 import type { Fn } from '../../../server/env';
 import { ExtractError, extractInvitation } from '../../../server/extract';
 import { fail, json, readJson } from '../../../server/http';
