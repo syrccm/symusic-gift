@@ -1,128 +1,218 @@
-import { useRef, useState } from 'react';
-import DownloadButtons from '../components/DownloadButtons';
-import LyricsCard from '../components/LyricsCard';
-import PlayButton, { type PlayState } from '../components/PlayButton';
-import ProgressBar from '../components/ProgressBar';
-import ShareButton from '../components/ShareButton';
-import { audioUrl, coverUrl, formatDate } from '../lib/gift';
-import { getTheme } from '../lib/theme';
+import { useEffect, useState } from 'react';
+import './GiftPage.css';
+import { audioUrl, coverUrl, downloadUrl, formatDate, formatTime } from '../lib/gift';
+import { getGiftTheme } from '../lib/giftThemes';
+import { stanzasWithRefrain } from '../lib/lyrics';
+import { shareGift } from '../lib/share';
 import type { Gift } from '../lib/types';
+import { useGiftAudio, type PlayState } from '../lib/useGiftAudio';
+
+const STATE_TEXT: Record<PlayState, string> = {
+  idle: '눌러서 듣기',
+  loading: '불러오는 중',
+  playing: '재생 중',
+  paused: '일시 정지',
+  ended: '다시 듣기',
+  failed: '곡을 불러오지 못했어요. 다시 눌러 주세요',
+};
+
+function initial(text: string): string {
+  return Array.from(text.trim())[0] ?? '?';
+}
+
+function Icon({ name }: { name: 'play' | 'pause' | 'download' | 'share' | 'gift' }) {
+  const common = { viewBox: '0 0 24 24', 'aria-hidden': true } as const;
+  switch (name) {
+    case 'play':
+      return (
+        <svg {...common}>
+          <path d="M8 5.6v12.8c0 .8.9 1.3 1.6.8l10-6.4a1 1 0 0 0 0-1.6l-10-6.4C8.9 4.3 8 4.8 8 5.6z" fill="currentColor" />
+        </svg>
+      );
+    case 'pause':
+      return (
+        <svg {...common}>
+          <rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+          <rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" />
+        </svg>
+      );
+    case 'download':
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" />
+        </svg>
+      );
+    case 'share':
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 15V4M8 7.5 12 4l4 3.5M6 11v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8" />
+        </svg>
+      );
+    case 'gift':
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3.5" y="8" width="17" height="4" rx="1" />
+          <path d="M5 12v7.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V12M12 8v12.5M12 8C10.5 4.5 7 4.5 7 6.5S10 8 12 8zM12 8c1.5-3.5 5-3.5 5-1.5S14 8 12 8z" />
+        </svg>
+      );
+  }
+}
 
 export default function GiftPage({ gift }: { gift: Gift }) {
-  const theme = getTheme(gift.theme);
-  const audioRef = useRef<HTMLAudioElement>(null);
+  const audio = useGiftAudio();
+  const [toast, setToast] = useState('');
+  const stanzas = stanzasWithRefrain(gift.lyrics);
+  const theme = getGiftTheme(gift.theme);
+  const [c1, c2, c3, c4] = theme.cover;
+  const playing = audio.state === 'playing' || audio.state === 'loading';
 
-  // 모바일은 자동재생이 되지 않으므로, 버튼을 누른 뒤에 진행 바를 보여 준다.
-  const [started, setStarted] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [waiting, setWaiting] = useState(false);
-  const [ended, setEnded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [current, setCurrent] = useState(0);
-  const [duration, setDuration] = useState(0);
+  // 휴대폰 상단 막대와 화면 끝 여백도 선물 색에 맞춘다.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const previousMeta = meta?.content;
+    const previousBody = document.body.style.backgroundColor;
+    if (meta) meta.content = theme.bg;
+    document.body.style.backgroundColor = theme.bg;
+    return () => {
+      if (meta && previousMeta !== undefined) meta.content = previousMeta;
+      document.body.style.backgroundColor = previousBody;
+    };
+  }, [theme.bg]);
 
-  const toggle = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(''), 2600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
-    setStarted(true);
-    setFailed(false);
-    setEnded(false);
-    if (audio.error) audio.load();
-    // 누른 순간 바로 play() 를 불러야 iPhone Safari·인앱 브라우저에서 재생이 허용된다.
-    audio.play().catch((error: unknown) => {
-      if (error instanceof DOMException && error.name === 'AbortError') return;
-      setFailed(true);
-      setWaiting(false);
-    });
-  };
-
-  const seek = (seconds: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.currentTime = seconds;
-    setCurrent(seconds);
-  };
-
-  const syncDuration = () => {
-    const value = audioRef.current?.duration ?? 0;
-    setDuration(Number.isFinite(value) && value > 0 ? value : 0);
-  };
-
-  let state: PlayState = 'idle';
-  if (failed) state = 'failed';
-  else if (playing) state = waiting ? 'loading' : 'playing';
-  else if (ended) state = 'ended';
-  else if (started) state = waiting ? 'loading' : 'paused';
+  const share = async () => setToast(await shareGift(gift));
 
   return (
-    <div className={`min-h-screen bg-gradient-to-br text-white ${theme.page}`}>
-      <main className="mx-auto w-full max-w-md space-y-7 px-5 pb-12 pt-12">
-        <header className="space-y-3 text-center">
-          {gift.cover && (
-            <img
-              src={coverUrl(gift.cover)}
-              alt=""
-              className="mx-auto mb-6 h-40 w-40 rounded-3xl object-cover shadow-lg shadow-black/40"
-            />
-          )}
-          <p className={`break-keep text-lg ${theme.soft}`}>{gift.title}</p>
-          <h1
-            className={`break-keep bg-gradient-to-r bg-clip-text pb-1 text-4xl font-bold leading-tight text-transparent [overflow-wrap:anywhere] ${theme.heading}`}
-          >
-            {gift.names}
-          </h1>
-          <p className="text-base text-white/70">{formatDate(gift.date)}</p>
-        </header>
+    <div className="gp" data-theme-key={theme.key} style={theme.vars as React.CSSProperties}>
+      <header className="gp-bar">
+        <span className="gp-brand">
+          <i aria-hidden="true" />
+          SY Music
+        </span>
+        <span className="gp-bar-tag">축하곡 선물</span>
+      </header>
 
-        <section className="space-y-3">
-          <PlayButton state={state} theme={theme} onClick={toggle} />
-          {failed && (
-            <p role="alert" className="break-keep text-center text-base text-rose-200">
-              곡을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.
+      <main className="gp-main">
+        <section
+          className="gp-hero"
+          data-playing={playing || undefined}
+          style={{ '--c1': c1, '--c2': c2, '--c3': c3, '--c4': c4 } as React.CSSProperties}
+          aria-label="축하곡"
+        >
+          {gift.cover ? (
+            <img className="gp-hero-photo" src={coverUrl(gift.cover)} alt="" />
+          ) : (
+            <div className="gp-mesh" aria-hidden="true" />
+          )}
+          <p className="gp-hero-tag">{gift.names}에게 보내는 노래</p>
+          <div className="gp-hero-bottom">
+            <button
+              type="button"
+              className="gp-play"
+              onClick={audio.toggle}
+              aria-label={audio.state === 'playing' ? '일시 정지' : '재생'}
+            >
+              {audio.state === 'loading' ? (
+                <span className="gp-spin" aria-hidden="true" />
+              ) : (
+                <Icon name={audio.state === 'playing' ? 'pause' : 'play'} />
+              )}
+            </button>
+            <h1 className="gp-song">{gift.song ?? '축하곡'}</h1>
+            <p className="gp-sub">
+              {gift.names} · {formatDate(gift.date)}
             </p>
-          )}
-          {started && (
-            <ProgressBar current={current} duration={duration} theme={theme} onSeek={seek} />
-          )}
-          <audio
-            ref={audioRef}
-            src={audioUrl(gift.slug, gift.audio.mp3)}
-            preload="metadata"
-            playsInline
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onEnded={() => {
-              setPlaying(false);
-              setEnded(true);
-            }}
-            onWaiting={() => setWaiting(true)}
-            onPlaying={() => setWaiting(false)}
-            onCanPlay={() => setWaiting(false)}
-            onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
-            onLoadedMetadata={syncDuration}
-            onDurationChange={syncDuration}
-            onError={() => {
-              // 재생을 누르기 전의 오류는 화면에 드러내지 않고, 눌렀을 때 다시 시도한다.
-              setPlaying(false);
-              setWaiting(false);
-              if (started) setFailed(true);
-            }}
-          />
+            <p className={audio.state === 'failed' ? 'gp-state gp-state-err' : 'gp-state'} aria-live="polite">
+              {STATE_TEXT[audio.state]}
+            </p>
+            <div className="gp-seek">
+              <div className="gp-track">
+                <div className="gp-fill" style={{ width: `${audio.progress * 100}%` }} />
+                <input
+                  type="range"
+                  min={0}
+                  max={audio.duration > 0 ? audio.duration : 0}
+                  step={0.1}
+                  value={Math.min(audio.current, audio.duration)}
+                  disabled={audio.duration <= 0}
+                  onChange={(event) => audio.seek(Number(event.target.value))}
+                  aria-label="재생 위치"
+                />
+              </div>
+              <div className="gp-time">
+                <span>{formatTime(audio.current)}</span>
+                <span>{audio.duration > 0 ? formatTime(audio.duration) : '--:--'}</span>
+              </div>
+            </div>
+          </div>
+          <audio src={audioUrl(gift.slug, gift.audio.mp3)} {...audio.audioProps} />
         </section>
 
-        <LyricsCard lyrics={gift.lyrics} song={gift.song} theme={theme} />
+        <nav className="gp-actions" aria-label="간직하기와 공유">
+          <a href={downloadUrl(gift.slug, gift.audio.mp3)} target="_blank" rel="noopener">
+            <span className="gp-act-icon"><Icon name="download" /></span>
+            <span>MP3 저장</span>
+          </a>
+          <a href={downloadUrl(gift.slug, gift.audio.wav)} target="_blank" rel="noopener">
+            <span className="gp-act-icon"><Icon name="download" /></span>
+            <span>WAV 원음</span>
+          </a>
+          <button type="button" className="gp-share" onClick={share}>
+            <Icon name="share" />
+            공유하기
+          </button>
+        </nav>
 
-        <DownloadButtons gift={gift} theme={theme} />
+        <section className="gp-card gp-people" aria-label="보내는 사람과 받는 사람">
+          <div>
+            <span className="gp-avatar gp-av-from">{initial(gift.from)}</span>
+            <span className="gp-person">
+              <strong>{gift.from.replace(/\s*드림$/, '')}</strong>
+              <em>보내는 사람</em>
+            </span>
+          </div>
+          <div>
+            <span className="gp-avatar gp-av-to"><Icon name="gift" /></span>
+            <span className="gp-person">
+              <strong>{gift.names}</strong>
+              <em>받는 사람</em>
+            </span>
+          </div>
+        </section>
 
-        <ShareButton gift={gift} theme={theme} />
+        {gift.title && (
+          <section className="gp-card gp-note">
+            <p>{gift.title}</p>
+          </section>
+        )}
 
-        <footer className="pt-2 text-center text-sm text-white/60">from {gift.from}</footer>
+        {stanzas.length > 0 && (
+          <section className="gp-card gp-lyrics" aria-labelledby="gp-lyrics-h">
+            <h2 id="gp-lyrics-h">가사</h2>
+            {stanzas.map((stanza, index) => (
+              <p key={index} className={stanza.refrain ? 'gp-refrain' : undefined}>
+                {stanza.lines.map((line, lineIndex) => (
+                  <span key={lineIndex}>{line}</span>
+                ))}
+              </p>
+            ))}
+          </section>
+        )}
+
+        <footer className="gp-foot">
+          <p>세상에 하나뿐인 노래 선물</p>
+          <p className="gp-foot-brand">SY Music</p>
+        </footer>
       </main>
+
+      <div aria-live="polite" className="gp-toast-wrap">
+        {toast && <p className="gp-toast">{toast}</p>}
+      </div>
     </div>
   );
 }

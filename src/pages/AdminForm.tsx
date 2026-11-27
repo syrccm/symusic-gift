@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_AUDIO, LIMITS, slugError, validateGift } from '../../shared/gift';
+import { DEFAULT_AUDIO, DEFAULT_THEME, LIMITS, slugError, validateGift, type ThemeKey } from '../../shared/gift';
 import { adminApi, ApiError, type AudioCheck } from '../lib/adminApi';
 import { formatDate, giftUrl, lyricsFromText, lyricsToText } from '../lib/gift';
+import { getGiftTheme, GIFT_THEMES } from '../lib/giftThemes';
 import { downloadGiftQr, giftQrDataUrl } from '../lib/qr';
 import { romanizeGivenName } from '../lib/romanize';
 import type { Gift } from '../lib/types';
@@ -19,6 +20,8 @@ interface Fields {
   slug: string;
   song: string;
   lyrics: string;
+  /** 선물 페이지 색 버전 */
+  theme: ThemeKey;
   // 자동으로 만들어지는 칸. 수정 화면의 '자세히'에서만 보인다.
   title: string;
   names: string;
@@ -33,6 +36,7 @@ const EMPTY: Fields = {
   slug: '',
   song: '',
   lyrics: '',
+  theme: DEFAULT_THEME,
   title: '',
   names: '',
   date: '',
@@ -118,6 +122,7 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
           slug: gift.slug,
           song: gift.song ?? '',
           lyrics: lyricsToText(gift.lyrics),
+          theme: getGiftTheme(gift.theme).key,
           title: gift.title,
           names: gift.names,
           date: gift.date,
@@ -246,6 +251,7 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
       song: fields.song.trim(),
       lyrics,
       audio: audioFiles,
+      theme: fields.theme,
     };
     const checked = validateGift(draft, fields.slug);
     if (!checked.ok) {
@@ -420,6 +426,40 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
           />
           <p className={ui.hint}>한 줄에 한 소절씩 붙여 넣고, 절 사이는 빈 줄로 띄워 주세요.</p>
         </div>
+
+        <fieldset>
+          <legend className={ui.label}>페이지 색</legend>
+          <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="페이지 색">
+            {GIFT_THEMES.map((item) => {
+              const selected = fields.theme === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setFields((current) => ({ ...current, theme: item.key }))}
+                  className={`flex min-h-[64px] flex-col items-start justify-between rounded-lg border p-2 text-left transition-colors ${
+                    selected ? 'border-white bg-white/15 ring-2 ring-white/70' : 'border-purple-400/30 bg-slate-800/60 hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="flex w-full items-center gap-1.5">
+                    <span className="h-5 w-5 flex-none rounded-full ring-1 ring-white/40" style={{ background: item.bg }} />
+                    <span
+                      className="h-5 flex-1 rounded"
+                      style={{ background: `linear-gradient(120deg, ${item.cover[0]}, ${item.cover[1]} 45%, ${item.cover[2]})` }}
+                    />
+                  </span>
+                  <span className="mt-1.5 text-sm font-medium text-white">
+                    {item.label}
+                    {item.key === DEFAULT_THEME && <span className="ml-1 text-xs text-purple-200">기본</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className={ui.hint}>{getGiftTheme(fields.theme).note}. [미리보기]로 실제 모습을 확인할 수 있어요.</p>
+        </fieldset>
 
         {!isNew && (
           <details className="rounded-lg bg-slate-800/50 px-3 py-2">

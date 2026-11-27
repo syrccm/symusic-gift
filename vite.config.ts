@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2020',
+    // 글꼴 조각을 CSS 안에 넣으면 첫 화면이 무거워진다. 글꼴 파일은 따로 내려받게 한다.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
   },
   server: {
     proxy: {

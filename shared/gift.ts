@@ -1,6 +1,7 @@
 // 화면(src)과 서버(functions)가 함께 쓰는 선물 데이터 규칙.
 
-export type ThemeKey = 'purple' | 'rose' | 'gold' | 'blue' | 'green';
+/** 선물 페이지 색 버전. 값이 없거나 모르는 값이면 DEFAULT_THEME 으로 보여 준다. */
+export type ThemeKey = 'ocean' | 'mocha' | 'sage' | 'mist' | 'slate' | 'wine' | 'warm' | 'rose' | 'night';
 
 /** KV 에 저장되는 선물 하나의 모양 (키 = slug) */
 export interface Gift {
@@ -38,7 +39,23 @@ export const FILES_ORIGIN = 'https://gift-files.symusic.win';
 export const SITE_NAME = 'SY Music Gift';
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const THEMES: ThemeKey[] = ['purple', 'rose', 'gold', 'blue', 'green'];
+export const THEMES: ThemeKey[] = ['ocean', 'mocha', 'sage', 'mist', 'slate', 'wine', 'warm', 'rose', 'night'];
+export const DEFAULT_THEME: ThemeKey = 'ocean';
+export const THEME_LABELS: Record<ThemeKey, string> = {
+  ocean: '오션',
+  mocha: '모카',
+  sage: '세이지',
+  mist: '미스트 블루',
+  slate: '슬레이트',
+  wine: '와인',
+  warm: '웜 그레이',
+  rose: '로즈 웨딩',
+  night: '나이트',
+};
+
+export function isThemeKey(value: unknown): value is ThemeKey {
+  return typeof value === 'string' && (THEMES as string[]).includes(value);
+}
 export const DEFAULT_AUDIO = { mp3: 'song.mp3', wav: 'song.wav' };
 
 /** 입력 길이 상한 (글자 수) */
@@ -140,12 +157,8 @@ export function validateGift(raw: unknown, slug: string): ValidationResult {
     if (!cover) return fail('커버 이미지는 폴더 없이 파일명만 적어 주세요.');
     gift.cover = cover;
   }
-  if (raw.theme !== undefined && raw.theme !== '') {
-    if (typeof raw.theme !== 'string' || !THEMES.includes(raw.theme as ThemeKey)) {
-      return fail(`테마는 ${THEMES.join(', ')} 중 하나로 적어 주세요.`);
-    }
-    gift.theme = raw.theme as ThemeKey;
-  }
+  // 예전 테마 이름(purple 등)이나 모르는 값은 저장하지 않고 기본 색으로 보여 준다.
+  if (isThemeKey(raw.theme)) gift.theme = raw.theme;
   return { ok: true, gift };
 }
 
