@@ -9,7 +9,7 @@ html {
 
 body {
   margin: 0;
-  /* 기본 선물 색(오션). 화면마다 usePageColor 로 바꾼다. */
-  background-color: #2f4a52;
-  color: #fff;
+  /* 선물 페이지 종이 색. 화면마다 usePageColor 로 바꾼다. */
+  background-color: #fbf8f4;
+  color: #3d3431;
 }

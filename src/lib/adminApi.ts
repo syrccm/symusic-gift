@@ -1,4 +1,3 @@
-import type { SiteSettings } from '../../shared/gift';
 import type { Gift, GiftSummary } from './types';
 
 /** 관리자 API 오류. status 401 이면 로그인 화면으로 돌아간다. */
@@ -72,11 +71,6 @@ export const adminApi = {
     }).then((data) => data.gift),
   remove: (slug: string) => call<{ ok: true }>(`/gifts/${encodeURIComponent(slug)}`, { method: 'DELETE' }),
   extract: (url: string) => call<ExtractResult>('/extract', { method: 'POST', body: JSON.stringify({ url }) }),
-  getSettings: () => call<{ settings: SiteSettings }>('/settings').then((data) => data.settings),
-  saveSettings: (settings: SiteSettings) =>
-    call<{ settings: SiteSettings }>('/settings', { method: 'PUT', body: JSON.stringify(settings) }).then(
-      (data) => data.settings,
-    ),
   audioCheck: (slug: string, audio: Gift['audio']) =>
     call<AudioCheck>(
       `/audio-check?slug=${encodeURIComponent(slug)}&mp3=${encodeURIComponent(audio.mp3)}&wav=${encodeURIComponent(audio.wav)}`,

@@ -1,0 +1,356 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T14:54:09+00:00",
+  "title": "Design System: SY Music 축하곡 선물",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "아이보리 종이",
+        "canonical": "#fbf8f4",
+        "tonalRamp": [
+          "#272626",
+          "#41403f",
+          "#5d5c5a",
+          "#7c7b79",
+          "#9b9997",
+          "#bab8b5",
+          "#d9d6d3",
+          "#f6f3ef"
+        ]
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "책상",
+        "canonical": "#efe8df",
+        "tonalRamp": [
+          "#282625",
+          "#42403d",
+          "#5f5c58",
+          "#7e7b76",
+          "#9e9993",
+          "#beb8b1",
+          "#ddd7ce",
+          "#f6f3ee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "따뜻한 먹",
+        "canonical": "#3d3431",
+        "tonalRamp": [
+          "#2b2523",
+          "#463e3b",
+          "#615a58",
+          "#7f7977",
+          "#9d9896",
+          "#bab7b6",
+          "#d8d6d5",
+          "#f3f2f2"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "옅은 먹",
+        "canonical": "#74675f",
+        "tonalRamp": [
+          "#2a2623",
+          "#473f3a",
+          "#665a53",
+          "#847972",
+          "#a19892",
+          "#bdb7b3",
+          "#d9d6d4",
+          "#f3f2f1"
+        ]
+      },
+      "rose": {
+        "role": "primary",
+        "displayName": "로즈우드",
+        "canonical": "#9c5751",
+        "tonalRamp": [
+          "#371f1d",
+          "#5c3330",
+          "#854a45",
+          "#a66762",
+          "#ba8a86",
+          "#cfadaa",
+          "#e4d0cf",
+          "#f6f0f0"
+        ]
+      },
+      "rose-deep": {
+        "role": "primary",
+        "displayName": "짙은 로즈우드",
+        "canonical": "#84463f",
+        "tonalRamp": [
+          "#391e1b",
+          "#5f332d",
+          "#874a43",
+          "#9d6c66",
+          "#b48e89",
+          "#cab0ad",
+          "#e1d2d0",
+          "#f6f1f0"
+        ]
+      },
+      "blush": {
+        "role": "neutral",
+        "displayName": "연분홍",
+        "canonical": "#f3e3dd",
+        "tonalRamp": [
+          "#282625",
+          "#433f3d",
+          "#615a58",
+          "#817975",
+          "#a19793",
+          "#c2b5b0",
+          "#e2d3ce",
+          "#f9f1ed"
+        ]
+      },
+      "band": {
+        "role": "neutral",
+        "displayName": "연분홍 띠",
+        "canonical": "#f6ebe5",
+        "tonalRamp": [
+          "#282625",
+          "#423f3e",
+          "#5f5b59",
+          "#7f7a76",
+          "#9f9894",
+          "#bfb6b2",
+          "#dfd5cf",
+          "#f9f1ed"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "샴페인 금 (선 전용)",
+        "canonical": "#c7ab86",
+        "tonalRamp": [
+          "#2d271f",
+          "#4c4133",
+          "#6d5d49",
+          "#917d62",
+          "#b59c7a",
+          "#d1ba9c",
+          "#e5d8c6",
+          "#f7f3ed"
+        ]
+      },
+      "gold-ink": {
+        "role": "secondary",
+        "displayName": "먹금 (그림 선 전용)",
+        "canonical": "#a98a60",
+        "tonalRamp": [
+          "#30271b",
+          "#50412e",
+          "#735e42",
+          "#9a7e57",
+          "#b69c79",
+          "#ccbaa1",
+          "#e2d7c9",
+          "#f6f3ee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "종이 결 선",
+        "canonical": "#e8ddd2",
+        "tonalRamp": [
+          "#282624",
+          "#43403d",
+          "#605c57",
+          "#807a74",
+          "#a19991",
+          "#c1b8ae",
+          "#e1d6cc",
+          "#f6f2ee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "script-display": {
+        "displayName": "필기체 머리글",
+        "purpose": "첫 화면 영문 머리글 한 줄(결혼 전용 문구가 놓이는 유일한 자리)."
+      },
+      "script-heading": {
+        "displayName": "필기체 구획 머리글",
+        "purpose": "Lyrics, with love 같은 영문 구획 머리글."
+      },
+      "headline": {
+        "displayName": "이름",
+        "purpose": "받는 사람 이름. &는 같은 명조 400 로즈우드."
+      },
+      "title": {
+        "displayName": "곡 제목",
+        "purpose": "플레이어 띠의 곡 제목."
+      },
+      "lyric": {
+        "displayName": "가사",
+        "purpose": "절 단위 가운데 정렬 가사."
+      },
+      "body": {
+        "displayName": "본문",
+        "purpose": "날짜, 축하 문구, 빈 화면 안내."
+      },
+      "label": {
+        "displayName": "상태",
+        "purpose": "재생 상태 문구."
+      },
+      "button": {
+        "displayName": "버튼",
+        "purpose": "저장·공유 버튼 글씨."
+      },
+      "caption": {
+        "displayName": "작은 글씨",
+        "purpose": "시간, 브랜드 표기."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "펜 그리기 등장과 버튼 상태 전환."
+      },
+      {
+        "name": "pen-draw",
+        "value": "sp-draw 1.8s + sp-wash 1.2s (0.9s 지연)",
+        "purpose": "첫 화면 꽃가지가 한 번 그려지고 물빛이 번진다. 동작 줄이기 시 없음."
+      },
+      {
+        "name": "petals",
+        "value": "꽃잎 12장, 10-16s linear 반복, 재생 중에만 running, 멈추면 1.6s 페이드",
+        "purpose": "재생 중에만 내리는 꽃잎. 동작 줄이기 시 아예 없음."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "desk",
+        "value": "min-width: 40rem"
+      },
+      {
+        "name": "short",
+        "value": "max-height: 760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "재생 버튼",
+      "kind": "button",
+      "refersTo": "button-play",
+      "description": "플레이어 띠 가운데의 68px 로즈우드 원형 버튼, 바깥에 1px 금색 고리.",
+      "html": "<button class=\"ds-play\" aria-label=\"재생\"><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\" aria-hidden=\"true\"><path d=\"M8.5 5.8v12.4c0 .8.9 1.3 1.6.8l9.4-6.2a1 1 0 0 0 0-1.6l-9.4-6.2c-.7-.5-1.6 0-1.6.8z\" fill=\"currentColor\"/></svg></button>",
+      "css": ":host{--paper:#fbf8f4;--ink:#3d3431;--soft:#74675f;--rose:#9c5751;--rose-deep:#84463f;--blush:#f3e3dd;--band:#f6ebe5;--gold:#c7ab86;--line:#e8ddd2;--serif:'Gowun Batang','Nanum Myeongjo',serif;--script:'Great Vibes',cursive;--sans:'Pretendard Variable',Pretendard,-apple-system,sans-serif;--ease-out:cubic-bezier(0.16,1,0.3,1);} .ds-play{position:relative;display:grid;width:68px;height:68px;place-items:center;padding:0;border:0;border-radius:50%;background:var(--rose);color:var(--paper);cursor:pointer;transition:transform .25s var(--ease-out),background-color .25s ease-out;} .ds-play::before{content:'';position:absolute;inset:-7px;border:1px solid var(--gold);border-radius:50%;transition:inset .4s var(--ease-out),opacity .4s ease-out;} .ds-play:hover{background:var(--rose-deep);transform:scale(1.04);} .ds-play:hover::before{inset:-10px;opacity:.7;} .ds-play:active{transform:scale(.95);} .ds-play:focus-visible{outline:2px solid var(--ink);outline-offset:12px;}"
+    },
+    {
+      "name": "공유 버튼",
+      "kind": "button",
+      "refersTo": "button-share",
+      "description": "주 행동. 로즈우드 바탕, 종이색 글자, 선 아이콘.",
+      "html": "<button class=\"ds-btn ds-share\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 15V4M8 7.5 12 4l4 3.5M6 11v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8\"/></svg>가족·친구에게 공유하기</button>",
+      "css": ":host{--paper:#fbf8f4;--ink:#3d3431;--soft:#74675f;--rose:#9c5751;--rose-deep:#84463f;--blush:#f3e3dd;--band:#f6ebe5;--gold:#c7ab86;--line:#e8ddd2;--serif:'Gowun Batang','Nanum Myeongjo',serif;--script:'Great Vibes',cursive;--sans:'Pretendard Variable',Pretendard,-apple-system,sans-serif;--ease-out:cubic-bezier(0.16,1,0.3,1);} .ds-btn{display:flex;height:52px;width:20rem;max-width:100%;align-items:center;justify-content:center;gap:8px;border-radius:10px;font-family:var(--sans);font-size:1rem;font-weight:600;cursor:pointer;transition:transform .2s var(--ease-out),background-color .2s ease-out;} .ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px;} .ds-btn:active{transform:scale(.98);} .ds-share{border:0;background:var(--rose);color:var(--paper);} .ds-share:hover{background:var(--rose-deep);}"
+    },
+    {
+      "name": "저장 버튼",
+      "kind": "button",
+      "refersTo": "button-save",
+      "description": "보조 행동. 투명 바탕, 1px 금색 테두리, 먹 글자.",
+      "html": "<a class=\"ds-btn ds-save\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14\"/></svg>MP3 저장</a>",
+      "css": ":host{--paper:#fbf8f4;--ink:#3d3431;--soft:#74675f;--rose:#9c5751;--rose-deep:#84463f;--blush:#f3e3dd;--band:#f6ebe5;--gold:#c7ab86;--line:#e8ddd2;--serif:'Gowun Batang','Nanum Myeongjo',serif;--script:'Great Vibes',cursive;--sans:'Pretendard Variable',Pretendard,-apple-system,sans-serif;--ease-out:cubic-bezier(0.16,1,0.3,1);} .ds-btn{display:flex;height:52px;width:20rem;max-width:100%;align-items:center;justify-content:center;gap:8px;border-radius:10px;font-family:var(--sans);font-size:1rem;font-weight:600;cursor:pointer;transition:transform .2s var(--ease-out),background-color .2s ease-out;} .ds-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px;} .ds-btn:active{transform:scale(.98);} .ds-save{border:1px solid var(--gold);background:transparent;color:var(--ink);text-decoration:none;} .ds-save:hover{background:var(--blush);}"
+    },
+    {
+      "name": "첫 화면 머리",
+      "kind": "custom",
+      "refersTo": "typography",
+      "description": "필기체 영문 머리글, 명조 이름(&는 명조 400 로즈우드), 40px 금선, 날짜, 축하 문구.",
+      "html": "<header class=\"ds-cover\"><p class=\"ds-script\">Wedding Song</p><h1 class=\"ds-names\">종은<span class=\"ds-amp\">&amp;</span>아림</h1><span class=\"ds-rule\"></span><p class=\"ds-date\">2026년 12월 5일 토요일</p><p class=\"ds-bless\">결혼을 축하합니다</p></header>",
+      "css": ":host{--paper:#fbf8f4;--ink:#3d3431;--soft:#74675f;--rose:#9c5751;--rose-deep:#84463f;--blush:#f3e3dd;--band:#f6ebe5;--gold:#c7ab86;--line:#e8ddd2;--serif:'Gowun Batang','Nanum Myeongjo',serif;--script:'Great Vibes',cursive;--sans:'Pretendard Variable',Pretendard,-apple-system,sans-serif;--ease-out:cubic-bezier(0.16,1,0.3,1);} .ds-cover{background:var(--paper);color:var(--ink);font-family:var(--serif);text-align:center;padding:32px 24px;} .ds-script{margin:0;font-family:var(--script);font-size:2.875rem;line-height:1.2;color:var(--rose);} .ds-names{margin:10px 0 0;font-size:1.75rem;font-weight:700;line-height:1.3;letter-spacing:.02em;} .ds-amp{margin:0 .3em;font-weight:400;color:var(--rose);} .ds-rule{display:block;width:40px;height:1px;margin:20px auto 16px;background:var(--gold);} .ds-date{margin:0;font-size:1rem;letter-spacing:.04em;color:var(--soft);} .ds-bless{margin:8px 0 0;color:var(--rose);}"
+    },
+    {
+      "name": "플레이어 띠",
+      "kind": "card",
+      "refersTo": "player-band",
+      "description": "상자가 아닌 연분홍 띠: 위아래 1px 선, 곡 제목, 진행 선과 시간.",
+      "html": "<section class=\"ds-band\"><h2 class=\"ds-song\">축하곡</h2><div class=\"ds-track\"><div class=\"ds-fill\"></div></div><div class=\"ds-time\"><span>1:12</span><span>3:40</span></div></section>",
+      "css": ":host{--paper:#fbf8f4;--ink:#3d3431;--soft:#74675f;--rose:#9c5751;--rose-deep:#84463f;--blush:#f3e3dd;--band:#f6ebe5;--gold:#c7ab86;--line:#e8ddd2;--serif:'Gowun Batang','Nanum Myeongjo',serif;--script:'Great Vibes',cursive;--sans:'Pretendard Variable',Pretendard,-apple-system,sans-serif;--ease-out:cubic-bezier(0.16,1,0.3,1);} .ds-band{padding:40px 24px 36px;background:var(--band);border-block:1px solid var(--line);text-align:center;font-family:var(--serif);color:var(--ink);} .ds-song{margin:0;font-size:1.3rem;font-weight:700;line-height:1.35;} .ds-track{position:relative;display:flex;height:28px;align-items:center;max-width:18rem;margin:16px auto 0;} .ds-track::before{content:'';position:absolute;left:0;right:0;height:2px;border-radius:1px;background:var(--line);} .ds-fill{position:relative;width:33%;height:2px;border-radius:1px;background:var(--rose);} .ds-fill::after{content:'';position:absolute;right:-6px;top:-5px;width:12px;height:12px;border-radius:50%;background:var(--rose);} .ds-time{display:flex;justify-content:space-between;max-width:18rem;margin:0 auto;font-family:var(--sans);font-size:.75rem;font-variant-numeric:tabular-nums;color:var(--soft);}"
+    },
+    {
+      "name": "가사",
+      "kind": "custom",
+      "refersTo": "typography.lyric",
+      "description": "가운데 정렬 가사. 절 사이 4px 금색 점, 후렴은 로즈우드.",
+      "html": "<section class=\"ds-lyrics\"><h2 class=\"ds-script\">Lyrics</h2><p><span>첫째 절 첫 줄</span><span>첫째 절 둘째 줄</span></p><p class=\"ds-ref\"><span>후렴 첫 줄</span><span>후렴 둘째 줄</span></p></section>",
+      "css": ":host{--paper:#fbf8f4;--ink:#3d3431;--soft:#74675f;--rose:#9c5751;--rose-deep:#84463f;--blush:#f3e3dd;--band:#f6ebe5;--gold:#c7ab86;--line:#e8ddd2;--serif:'Gowun Batang','Nanum Myeongjo',serif;--script:'Great Vibes',cursive;--sans:'Pretendard Variable',Pretendard,-apple-system,sans-serif;--ease-out:cubic-bezier(0.16,1,0.3,1);} .ds-lyrics{background:var(--paper);color:var(--ink);font-family:var(--serif);text-align:center;padding:24px;} .ds-script{margin:0 0 28px;font-family:var(--script);font-weight:400;font-size:2.25rem;line-height:1.2;color:var(--rose);} .ds-lyrics p{margin:0 0 36px;font-size:1.03rem;line-height:2.05;word-break:keep-all;} .ds-lyrics p:last-child{margin-bottom:0;} .ds-lyrics span{display:block;} .ds-ref{color:var(--rose);} .ds-lyrics p+p::before{content:'';display:block;width:4px;height:4px;margin:-4px auto 32px;border-radius:50%;background:var(--gold);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "방금 돌린 청첩장 한 장",
+    "overview": "선물 페이지는 신랑·신부가 며칠 전 직접 고르고 돌린 한국 모바일 청첩장과 같은 말로 지어진다. 아이보리 종이 위에 명조로 이름을 적고, 금색 머리카락 선 하나로 구획을 나누고, 로즈우드와 금빛 선으로 그린 매화 가지 하나를 얹는다. 모든 것은 가운데 정렬이고, 여백이 장식을 대신한다. 완성도 기준선은 보자기카드·바른손카드·잇츠카드이며, 이 범주의 표준을 일부러 정면으로 따른다(사용자 선택). 새것처럼 보이려고 범주의 문법을 비트는 것은 이 시스템의 목표가 아니다.\n\n밀도는 낮다. 한 화면에 한 가지 일만 놓고, 흐름은 재생 → 가사 → 간직하기·공유 → \"with love, 보내는 이\"의 끝맺음 한 방향뿐이다. 선물별 색 테마는 없앴다. 모습은 하나다. 음악 앱식 어두운 플레이어, 흐린 그라데이션 표지, 차갑고 딱딱한 도구 같은 인상은 거부되었다(실사용평).\n\n결혼 외 축하(생일·기념일)로 넓힐 예정이므로, 결혼을 말하는 장식은 첫 화면의 영문 필기체 머리글 한 줄에만 둔다. 종이·명조·꽃가지·금선은 어떤 축하에도 그대로 쓴다.",
+    "keyCharacteristics": [
+      "아이보리 종이 한 장, 넓은 화면에서는 한 톤 깊은 책상 위에 놓인다.",
+      "한글과 이름 사이 &는 고운바탕 명조, 영문 머리글만 Great Vibes 필기체, 작은 UI 글씨만 Pretendard.",
+      "직접 그린 비대칭 매화 가지 선화(선 굵기 세 단계, 옅은 물빛 채움).",
+      "상자·그림자·그라데이션 없음. 금선, 연분홍 띠, 여백으로만 구획한다.",
+      "움직임은 두 순간뿐: 꽃가지가 펜으로 그려지는 첫 등장, 재생 중에만 내리는 꽃잎."
+    ],
+    "rules": [
+      {
+        "name": "The 4.5 바닥 Rule",
+        "body": "글자에 쓰는 색(`ink`, `soft`, `rose`, `rose-deep`)은 종이와 연분홍 띠 위에서 모두 4.5:1 이상이다. 새 글자색은 이 검사를 통과해야 하고, 통과하지 못하는 금색 두 가지는 선 전용이다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 한 가지 모습 Rule",
+        "body": "선물별 색 테마는 없다. 축하의 종류가 바뀌어도 팔레트는 바뀌지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The 필기체는 영문 머리글만 Rule",
+        "body": "Great Vibes는 영문 머리글(\"Wedding Song\", \"Lyrics\", \"with love\")에만 쓴다. 이름 사이 &, 한글, 본문, 버튼에는 쓰지 않는다. 필기체 머리글은 읽지 않아도 뜻이 통하는 장식이므로 첫 화면 머리글은 `aria-hidden`이다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 결혼은 한 줄 Rule",
+        "body": "결혼을 말하는 장식은 첫 화면의 영문 필기체 머리글(\"Wedding Song\") 한 곳뿐이다. 다른 축하로 넓힐 때는 이 한 줄(예: \"Birthday Song\")만 바꾸면 되도록, 꽃가지·금선·종이·다른 머리글에 결혼 전용 상징(반지, 면사포, 한 쌍의 새 등)을 넣지 않는다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 한글 줄바꿈 Rule",
+        "body": "한글 제목·이름·가사·문구는 `word-break: keep-all`로 어절 단위로 끊고, 제목류는 `text-wrap: balance`를 쓴다. 긴 이름은 `overflow-wrap: anywhere`로 넘침을 막는다.",
+        "section": "typography"
+      },
+      {
+        "name": "The 첫 화면 재생 Rule",
+        "body": "재생 버튼은 사진이 있든 없든 첫 화면 안에 있어야 하고, 375×667에서도 지켜야 한다. 사진이 없으면 머리에 꽃가지 선화(폭 min(316px, 100%)), 사진이 있으면 아치형 사진(높이 min(300px, 36svh), 최대 폭 72%, 4:5)을 놓고, 필기체 머리글이 아치의 금색 테두리에 닿지 않도록 머리글 위 여백을 28px로 둔다(꽃가지일 때는 20px). 높이 760px 이하에서는 머리 여백을 28px로, 꽃가지를 276px로, 사진을 30svh로, 머리글을 2.5rem으로(위 여백 꽃가지 10px, 사진 24px), 금선·플레이어 위 여백을 줄여 버튼을 첫 화면에 남긴다. 머리에 요소를 더하면 이 검사를 다시 한다.",
+        "section": "layout"
+      },
+      {
+        "name": "The 상자 없음 Rule",
+        "body": "카드 상자, 그림자, 그라데이션을 쓰지 않는다. 구획은 금선, 연분홍 띠, 여백으로만 나눈다. 새 구획이 필요하면 띠나 선을 먼저 쓰고, 둥근 상자에 담지 않는다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 모든 글자색을 종이와 연분홍 띠 위 4.5:1 이상으로 유지한다(로즈우드 5.09:1, 옅은 먹 5.15:1).",
+      "**Do** 금색(`gold`, `gold-ink`)은 선·점·테두리·그림에만 쓴다.",
+      "**Do** 한글과 이름 사이 &는 고운바탕, 영문 머리글만 Great Vibes, 작은 기능 글씨만 Pretendard로 쓴다.",
+      "**Do** 묶음 안 8~16px, 구획 사이 80px의 리듬을 지킨다.",
+      "**Do** 재생 버튼이 사진 유무와 상관없이 375×667 첫 화면 안에 보이는지 확인한다.",
+      "**Do** 다른 축하로 넓힐 때는 첫 화면 영문 필기체 머리글 한 줄만 바꾼다.",
+      "**Do** 꽃가지 선화는 굵기 세 단계와 옅은 물빛 채움, 비대칭 구성을 지킨다."
+    ],
+    "donts": [
+      "**Don't** 카드 상자, 그림자, 그라데이션으로 구획을 만든다.",
+      "**Don't** 음악 앱식 어두운 플레이어나 흐린 그라데이션 표지를 쓴다.",
+      "**Don't** 선물별 색 테마를 되살린다.",
+      "**Don't** 필기체를 한글, 본문, 버튼, 이름 사이 &에 쓴다.",
+      "**Don't** 꽃가지 외의 장식, 반쪽을 거울 복제한 대칭 클립아트, 결혼 전용 상징을 더한다.",
+      "**Don't** 펜 그리기 등장과 재생 중 꽃잎 밖의 장식 움직임을 더하거나, 동작 줄이기 설정에서 이 둘을 남긴다.",
+      "**Don't** 로즈우드를 #a8625c처럼 밝게 되돌린다(종이 위 4.5:1 미달)."
+    ]
+  }
+}

@@ -1,8 +1,5 @@
 // 화면(src)과 서버(functions)가 함께 쓰는 선물 데이터 규칙.
 
-/** 선물 페이지 색 버전. 값이 없거나 모르는 값이면 DEFAULT_THEME 으로 보여 준다. */
-export type ThemeKey = 'ocean' | 'mocha' | 'sage' | 'mist' | 'slate' | 'wine' | 'warm' | 'rose' | 'night';
-
 /** KV 에 저장되는 선물 하나의 모양 (키 = slug) */
 export interface Gift {
   slug: string;
@@ -20,7 +17,6 @@ export interface Gift {
   song?: string;
   /** public/covers/ 안 이미지 파일명 */
   cover?: string;
-  theme?: ThemeKey;
 }
 
 /** 목록용 요약. KV 메타데이터로 함께 저장한다. */
@@ -39,37 +35,6 @@ export const FILES_ORIGIN = 'https://gift-files.symusic.win';
 export const SITE_NAME = 'SY Music Gift';
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const THEMES: ThemeKey[] = ['ocean', 'mocha', 'sage', 'mist', 'slate', 'wine', 'warm', 'rose', 'night'];
-export const DEFAULT_THEME: ThemeKey = 'ocean';
-export const THEME_LABELS: Record<ThemeKey, string> = {
-  ocean: '오션',
-  mocha: '모카',
-  sage: '세이지',
-  mist: '미스트 블루',
-  slate: '슬레이트',
-  wine: '와인',
-  warm: '웜 그레이',
-  rose: '로즈 웨딩',
-  night: '나이트',
-};
-
-export function isThemeKey(value: unknown): value is ThemeKey {
-  return typeof value === 'string' && (THEMES as string[]).includes(value);
-}
-
-/** 사이트 전체 설정. 선물과 같은 KV 에 이 키로 저장한다(':' 가 있어 선물 slug 와 겹치지 않음). */
-export const SITE_SETTINGS_KEY = 'config:site';
-
-export interface SiteSettings {
-  /** 선물에 색을 따로 정하지 않았을 때 쓰는 색 */
-  defaultTheme: ThemeKey;
-}
-
-/** 저장된 값을 읽어 모르는 값은 기본값으로 채운다. */
-export function readSiteSettings(raw: unknown): SiteSettings {
-  const theme = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).defaultTheme : undefined;
-  return { defaultTheme: isThemeKey(theme) ? theme : DEFAULT_THEME };
-}
 export const DEFAULT_AUDIO = { mp3: 'song.mp3', wav: 'song.wav' };
 
 /** 입력 길이 상한 (글자 수) */
@@ -171,8 +136,7 @@ export function validateGift(raw: unknown, slug: string): ValidationResult {
     if (!cover) return fail('커버 이미지는 폴더 없이 파일명만 적어 주세요.');
     gift.cover = cover;
   }
-  // 예전 테마 이름(purple 등)이나 모르는 값은 저장하지 않고 기본 색으로 보여 준다.
-  if (isThemeKey(raw.theme)) gift.theme = raw.theme;
+  // 예전 선물의 theme 값은 읽지 않는다(선물 페이지 모습은 하나).
   return { ok: true, gift };
 }
 

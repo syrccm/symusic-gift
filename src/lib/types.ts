@@ -1,1 +1,1 @@
-export type { Gift, GiftSummary, ThemeKey } from '../../shared/gift';
+export type { Gift, GiftSummary } from '../../shared/gift';

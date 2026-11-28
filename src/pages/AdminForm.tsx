@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_AUDIO, LIMITS, slugError, validateGift, type ThemeKey } from '../../shared/gift';
+import { DEFAULT_AUDIO, LIMITS, slugError, validateGift } from '../../shared/gift';
 import { adminApi, ApiError, type AudioCheck } from '../lib/adminApi';
 import { formatDate, giftUrl, lyricsFromText, lyricsToText } from '../lib/gift';
-import { getGiftTheme } from '../lib/giftThemes';
 import { downloadGiftQr, giftQrDataUrl } from '../lib/qr';
 import { romanizeGivenName } from '../lib/romanize';
 import type { Gift } from '../lib/types';
 import { ui } from './adminUi';
 import GiftPage from './GiftPage';
-import ThemePicker from './ThemePicker';
 
 const DEFAULT_FROM = '서영신 드림';
 
@@ -21,8 +19,6 @@ interface Fields {
   slug: string;
   song: string;
   lyrics: string;
-  /** 선물 페이지 색 버전. '' 는 기본 스타일 따르기(저장하지 않음) */
-  theme: ThemeKey | '';
   // 자동으로 만들어지는 칸. 수정 화면의 '자세히'에서만 보인다.
   title: string;
   names: string;
@@ -37,7 +33,6 @@ const EMPTY: Fields = {
   slug: '',
   song: '',
   lyrics: '',
-  theme: '',
   title: '',
   names: '',
   date: '',
@@ -76,13 +71,11 @@ function sizeText(bytes: number | null): string {
 interface Props {
   /** null 이면 새 선물 */
   slug: string | null;
-  /** 관리자가 정한 기본 스타일 */
-  defaultTheme: ThemeKey;
   onBack: () => void;
   onUnauthorized: () => void;
 }
 
-export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onUnauthorized }: Props) {
+export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }: Props) {
   const isNew = editingSlug === null;
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [slugEdited, setSlugEdited] = useState(false);
@@ -125,7 +118,6 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
           slug: gift.slug,
           song: gift.song ?? '',
           lyrics: lyricsToText(gift.lyrics),
-          theme: gift.theme ?? '',
           title: gift.title,
           names: gift.names,
           date: gift.date,
@@ -255,7 +247,6 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
       song: fields.song.trim(),
       lyrics,
       audio: audioFiles,
-      theme: fields.theme || undefined,
     };
     const checked = validateGift(draft, fields.slug);
     if (!checked.ok) {
@@ -283,14 +274,14 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
 
   if (preview) {
     return (
-      <div className="fixed inset-0 z-40 overflow-y-auto bg-slate-950">
-        <div className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-slate-950/95 px-4 py-2">
-          <p className="break-keep text-sm text-white/70">미리보기 — 아직 저장되지 않았어요</p>
+      <div className="fixed inset-0 z-40 overflow-y-auto bg-desk">
+        <div className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-desk/95 border-b border-line px-4 py-2">
+          <p className="break-keep text-sm text-soft">미리보기 — 아직 저장되지 않았어요</p>
           <button type="button" className={ui.small} onClick={() => setPreview(null)}>
             닫기
           </button>
         </div>
-        <GiftPage gift={{ ...preview, theme: preview.theme ?? defaultTheme }} />
+        <GiftPage gift={preview} />
       </div>
     );
   }
@@ -299,14 +290,14 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
     const url = giftUrl(saved.gift.slug);
     return (
       <section className={ui.card}>
-        <h2 className="text-lg font-semibold text-purple-100">저장했어요</h2>
-        <p className="break-keep text-sm text-white/65">
+        <h2 className="text-lg font-semibold text-ink">저장했어요</h2>
+        <p className="break-keep text-sm text-soft">
           주소가 바로 열려요. 다른 지역에서는 반영까지 1분쯤 걸릴 수 있어요.
         </p>
-        <a href={url} target="_blank" rel="noopener" className="block break-all font-mono text-base text-pink-200 underline">
+        <a href={url} target="_blank" rel="noopener" className="block break-all font-mono text-base text-accent underline underline-offset-4 hover:text-accent-deep">
           {url}
         </a>
-        <img src={saved.qr} alt={`${saved.gift.slug} QR 코드`} className="mx-auto w-56 rounded-lg bg-white" />
+        <img src={saved.qr} alt={`${saved.gift.slug} QR 코드`} className="mx-auto w-56 rounded-lg border border-line bg-white p-2" />
         <div className="flex flex-wrap gap-2">
           <button type="button" className={ui.primary} onClick={() => downloadGiftQr(saved.gift.slug)}>
             QR 내려받기 (PNG 1024px)
@@ -322,7 +313,7 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
     );
   }
 
-  if (loading) return <p className="text-white/60">불러오는 중…</p>;
+  if (loading) return <p className="text-soft">불러오는 중…</p>;
 
   const slugHint = fields.slug && !slugOk ? slugError(fields.slug)?.replace(/slug/g, '선물 코드') : null;
   const auto = isNew && fields.groom.trim() && fields.bride.trim() && isIsoDate(fields.weddingDate) ? autoTexts(fields) : null;
@@ -330,7 +321,7 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-medium text-purple-100">{isNew ? '새 선물' : `선물 수정 — ${editingSlug}`}</h2>
+        <h2 className="text-lg font-medium text-ink">{isNew ? '새 선물' : `선물 수정 — ${editingSlug}`}</h2>
         <button type="button" className={ui.small} onClick={onBack}>
           목록으로
         </button>
@@ -381,7 +372,7 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
               </label>
             </div>
             {auto && (
-              <p className="break-keep rounded-lg bg-slate-800/60 px-3 py-2 text-sm text-white/70">
+              <p className="break-keep rounded-lg bg-band px-3 py-2 text-sm text-soft">
                 자동으로 들어가요: {auto.title} · {auto.date} · from {auto.from}
               </p>
             )}
@@ -409,8 +400,8 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
               ? '결혼 날짜와 신부 이름으로 자동으로 채워져요. 고쳐 쓸 수 있고, 영문 소문자·숫자·하이픈만 쓸 수 있어요. 저장한 뒤에는 바꿀 수 없어요.'
               : '선물 코드는 바꿀 수 없어요.'}
           </p>
-          {slugHint && <p className="mt-1 text-sm text-amber-200">{slugHint}</p>}
-          {slugOk && <p className="mt-1 break-all font-mono text-sm text-purple-200">{giftUrl(fields.slug)}</p>}
+          {slugHint && <p className="mt-1 text-sm text-warn">{slugHint}</p>}
+          {slugOk && <p className="mt-1 break-all font-mono text-sm text-accent">{giftUrl(fields.slug)}</p>}
         </div>
 
       </section>
@@ -436,25 +427,10 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
 
       </section>
 
-      <section className={ui.card}>
-        <div>
-          <ThemePicker
-            label="페이지 색"
-            value={fields.theme}
-            onChange={(theme) => setFields((current) => ({ ...current, theme }))}
-            followDefault={defaultTheme}
-          />
-          <p className={ui.hint}>
-            {fields.theme
-              ? `${getGiftTheme(fields.theme).note}.`
-              : '관리자 기본 스타일을 바꾸면 이 선물 색도 함께 바뀌어요.'}{' '}
-            [미리보기]로 실제 모습을 확인할 수 있어요.
-          </p>
-        </div>
-
-        {!isNew && (
-          <details className="rounded-lg bg-slate-800/50 px-3 py-2">
-            <summary className="cursor-pointer py-1 text-sm font-medium text-purple-200">자세히 (제목 · 이름 · 날짜 · 보내는 이)</summary>
+      {!isNew && (
+        <section className={ui.card}>
+          <details className="rounded-lg border border-line bg-band/60 px-3 py-2">
+            <summary className="cursor-pointer py-1 text-sm font-medium text-ink">자세히 (제목 · 이름 · 날짜 · 보내는 이)</summary>
             <div className="space-y-3 pb-2 pt-3">
               <label className={ui.label}>
                 제목
@@ -474,22 +450,22 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
               </label>
             </div>
           </details>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className={ui.card}>
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-medium text-purple-100">음원 확인</h3>
+          <h3 className="font-medium text-ink">음원 확인</h3>
           <button type="button" className={ui.small} disabled={!slugOk || audioState === 'checking'} onClick={() => setAudioTick((tick) => tick + 1)}>
             다시 확인
           </button>
         </div>
-        {!slugOk && <p className="text-sm text-white/55">선물 코드가 정해지면 확인해요.</p>}
-        {slugOk && audioState === 'checking' && <p className="text-sm text-white/65">확인하는 중…</p>}
+        {!slugOk && <p className="text-sm text-soft">선물 코드가 정해지면 확인해요.</p>}
+        {slugOk && audioState === 'checking' && <p className="text-sm text-soft">확인하는 중…</p>}
         {slugOk && audioState === 'error' && <p className={ui.notice}>음원을 확인하지 못했어요. [다시 확인]을 눌러 주세요.</p>}
         {audioShown && audioState === 'done' && (
           <ul className="space-y-1 font-mono text-sm">
-            <li className={`flex items-start gap-2 break-all ${audioShown.mp3.ok ? 'text-emerald-200' : 'text-rose-200'}`}>
+            <li className={`flex items-start gap-2 break-all ${audioShown.mp3.ok ? 'text-ok' : 'text-danger'}`}>
               <svg
                 viewBox="0 0 16 16"
                 aria-hidden="true"
@@ -522,7 +498,7 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
         </p>
       )}
       {/* 긴 폼 어디에서든 미리보기·저장을 누를 수 있게 아래에 붙여 둔다. */}
-      <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t border-purple-400/20 bg-slate-950/90 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t border-line bg-desk/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
         <button
           type="button"
           className={ui.secondary}
