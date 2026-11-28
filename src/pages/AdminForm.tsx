@@ -283,7 +283,7 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
 
   if (preview) {
     return (
-      <div className="fixed inset-0 z-40 overflow-y-auto bg-slate-900">
+      <div className="fixed inset-0 z-40 overflow-y-auto bg-slate-950">
         <div className="sticky top-0 z-50 flex items-center justify-between gap-3 bg-slate-950/95 px-4 py-2">
           <p className="break-keep text-sm text-white/70">미리보기 — 아직 저장되지 않았어요</p>
           <button type="button" className={ui.small} onClick={() => setPreview(null)}>
@@ -413,6 +413,9 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
           {slugOk && <p className="mt-1 break-all font-mono text-sm text-purple-200">{giftUrl(fields.slug)}</p>}
         </div>
 
+      </section>
+
+      <section className={ui.card}>
         <label className={ui.label}>
           곡 제목
           <input id="gift-song" value={fields.song} maxLength={LIMITS.song} onChange={(event) => setField('song', event.target.value)} className={ui.input} />
@@ -426,11 +429,14 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
             rows={12}
             value={fields.lyrics}
             onChange={(event) => setField('lyrics', event.target.value)}
-            className={`${ui.input} leading-7`}
+            className={`${ui.input} resize-y leading-7`}
           />
           <p className={ui.hint}>한 줄에 한 소절씩 붙여 넣고, 절 사이는 빈 줄로 띄워 주세요.</p>
         </div>
 
+      </section>
+
+      <section className={ui.card}>
         <div>
           <ThemePicker
             label="페이지 색"
@@ -483,9 +489,23 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
         {slugOk && audioState === 'error' && <p className={ui.notice}>음원을 확인하지 못했어요. [다시 확인]을 눌러 주세요.</p>}
         {audioShown && audioState === 'done' && (
           <ul className="space-y-1 font-mono text-sm">
-            <li className={audioShown.mp3.ok ? 'text-emerald-200' : 'text-rose-200'}>
-              {audioShown.mp3.ok ? '✓' : '✗'} {fields.slug}/{audioFiles.mp3}
-              {audioShown.mp3.ok ? sizeText(audioShown.mp3.size) : ' — 파일이 없어요'}
+            <li className={`flex items-start gap-2 break-all ${audioShown.mp3.ok ? 'text-emerald-200' : 'text-rose-200'}`}>
+              <svg
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 flex-none"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={audioShown.mp3.ok ? 'm3 8.5 3.2 3.2L13 5' : 'M4 4l8 8M12 4l-8 8'} />
+              </svg>
+              <span>
+                {fields.slug}/{audioFiles.mp3}
+                {audioShown.mp3.ok ? sizeText(audioShown.mp3.size) : ' — 파일이 없어요'}
+              </span>
             </li>
           </ul>
         )}
@@ -501,7 +521,8 @@ export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onU
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      {/* 긴 폼 어디에서든 미리보기·저장을 누를 수 있게 아래에 붙여 둔다. */}
+      <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t border-purple-400/20 bg-slate-950/90 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         <button
           type="button"
           className={ui.secondary}

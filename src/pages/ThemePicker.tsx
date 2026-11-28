@@ -1,3 +1,4 @@
+import { useRef, type KeyboardEvent } from 'react';
 import { getGiftTheme, GIFT_THEMES, type GiftTheme } from '../lib/giftThemes';
 import type { ThemeKey } from '../lib/types';
 
@@ -23,10 +24,50 @@ function Swatch({ theme }: { theme: GiftTheme }) {
   );
 }
 
-/** 페이지 색 9종을 견본으로 보여 주는 선택판 */
+/** 3칸 격자에서 방향키로 옮겨 갈 다음 칸. '기본 스타일 따르기'(가로 한 줄)가 있으면 0번이다. */
+function nextIndex(key: string, index: number, count: number, hasFollow: boolean): number | null {
+  const first = hasFollow ? 1 : 0;
+  switch (key) {
+    case 'ArrowRight':
+      return (index + 1) % count;
+    case 'ArrowLeft':
+      return (index - 1 + count) % count;
+    case 'Home':
+      return 0;
+    case 'End':
+      return count - 1;
+    case 'ArrowDown':
+      if (hasFollow && index === 0) return first;
+      return index + 3 < count ? index + 3 : null;
+    case 'ArrowUp':
+      if (hasFollow && index === 0) return null;
+      if (index - 3 >= first) return index - 3;
+      return hasFollow ? 0 : null;
+    default:
+      return null;
+  }
+}
+
+/** 페이지 색 9종을 견본으로 보여 주는 선택판. 탭으로 들어와 방향키로 고른다. */
 export default function ThemePicker({ label, value, onChange, followDefault, disabled }: Props) {
+  const group = useRef<HTMLDivElement>(null);
+  const options: (ThemeKey | '')[] = [...(followDefault ? ([''] as const) : []), ...GIFT_THEMES.map((item) => item.key)];
+  // 고른 칸이 없으면(있을 수 없는 값) 첫 칸으로 탭이 들어오게 한다.
+  const tabStop = options.includes(value) ? value : options[0];
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const radios = Array.from(group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? []);
+    const index = radios.indexOf(document.activeElement as HTMLButtonElement);
+    if (index < 0) return;
+    const next = nextIndex(event.key, index, radios.length, Boolean(followDefault));
+    if (next === null) return;
+    event.preventDefault();
+    radios[next].focus();
+    onChange(options[next]);
+  };
+
   const tone = (selected: boolean) =>
-    `rounded-lg border p-2 text-left transition-colors disabled:opacity-50 ${
+    `rounded-lg border p-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-200 disabled:cursor-not-allowed disabled:opacity-50 ${
       selected ? 'border-white bg-white/15 ring-2 ring-white/70' : 'border-purple-400/30 bg-slate-800/60 hover:bg-slate-800'
     }`;
   const box = (selected: boolean) => `flex min-h-[64px] flex-col items-start justify-between ${tone(selected)}`;
@@ -34,12 +75,13 @@ export default function ThemePicker({ label, value, onChange, followDefault, dis
   return (
     <fieldset>
       <legend className="block text-sm font-medium text-purple-200">{label}</legend>
-      <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label={label}>
+      <div ref={group} className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
         {followDefault && (
           <button
             type="button"
             role="radio"
             aria-checked={value === ''}
+            tabIndex={tabStop === '' ? 0 : -1}
             disabled={disabled}
             onClick={() => onChange('')}
             className={`col-span-3 flex min-h-[52px] items-center gap-3 ${tone(value === '')}`}
@@ -61,6 +103,7 @@ export default function ThemePicker({ label, value, onChange, followDefault, dis
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={tabStop === item.key ? 0 : -1}
               disabled={disabled}
               onClick={() => onChange(item.key)}
               className={box(selected)}

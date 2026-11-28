@@ -5,6 +5,7 @@ import type { GiftSummary } from '../lib/types';
 import AdminForm from './AdminForm';
 import AdminList from './AdminList';
 import AdminLogin from './AdminLogin';
+import { usePageColor } from '../lib/usePageColor';
 import { ui } from './adminUi';
 
 type View =
@@ -19,6 +20,9 @@ export default function Admin() {
   const [gifts, setGifts] = useState<GiftSummary[]>([]);
   const [error, setError] = useState('');
   const [defaultTheme, setDefaultTheme] = useState<ThemeKey>(DEFAULT_THEME);
+
+  // 관리자 화면의 가장자리 색(slate-900)
+  usePageColor('#0f172a');
 
   const showList = useCallback(async () => {
     setError('');

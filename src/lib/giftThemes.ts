@@ -19,6 +19,23 @@ function translucent(hex: string, alpha: number): string {
   return `rgb(${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255} / ${alpha})`;
 }
 
+/** WCAG 상대 휘도 */
+function luminance(hex: string): number {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((value) => {
+    const v = value / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+const AVATAR_DARK = '#161616';
+
+/** 아바타 색 위에 올릴 글자색: 흰색으로 4.5:1 이 안 되면 어두운 색을 쓴다. */
+function inkOn(hex: string): string {
+  return 1.05 / (luminance(hex) + 0.05) >= 4.5 ? '#ffffff' : AVATAR_DARK;
+}
+
 function theme(
   key: ThemeKey,
   note: string,
@@ -52,6 +69,8 @@ function theme(
       '--btn-ink': p.btnInk,
       '--av1': p.av1,
       '--av2': p.av2,
+      '--av1-ink': inkOn(p.av1),
+      '--av2-ink': inkOn(p.av2),
     },
   };
 }
@@ -63,17 +82,17 @@ const LIST: GiftTheme[] = [
     cover: ['#8fe0cf', '#5f8fd6', '#f7c98f', '#e99ab8'],
   }),
   theme('mocha', '중간 밝기 베이지 브라운', {
-    bg: '#d8cdbf', card: '#ebe4da', ink: '#2b221b', soft: '#6e6153', line: '#cbbfae',
+    bg: '#d8cdbf', card: '#ebe4da', ink: '#2b221b', soft: '#5c5044', line: '#cbbfae',
     btn: '#3b2c22', btnInk: '#f6efe6', av1: '#7a5a43', av2: '#c0714f',
     cover: ['#e8a07a', '#b98e6e', '#f1c98a', '#c79fb0'],
   }),
   theme('sage', '중간 밝기 올리브 그린', {
-    bg: '#c9d3c4', card: '#e2e8dd', ink: '#1f2b22', soft: '#5b6a5e', line: '#b9c5b3',
+    bg: '#c9d3c4', card: '#e2e8dd', ink: '#1f2b22', soft: '#4a584d', line: '#b9c5b3',
     btn: '#2f4a3a', btnInk: '#f1f5ee', av1: '#3d6b52', av2: '#c97b5a',
     cover: ['#9fcfaa', '#e9c99a', '#9fbfd6', '#f0a98f'],
   }),
   theme('mist', '중간 밝기 안개 하늘색', {
-    bg: '#c6cfdb', card: '#e1e6ee', ink: '#1b2433', soft: '#56627a', line: '#b4bfcf',
+    bg: '#c6cfdb', card: '#e1e6ee', ink: '#1b2433', soft: '#48546b', line: '#b4bfcf',
     btn: '#25344d', btnInk: '#eef2f8', av1: '#3c5f9e', av2: '#d07a6a',
     cover: ['#8fb2f0', '#f1b9a8', '#b9a6ec', '#9fd8d1'],
   }),
@@ -89,11 +108,11 @@ const LIST: GiftTheme[] = [
   }),
   theme('warm', '가장 밝은 회백색', {
     bg: '#f1efea', card: '#ffffff', ink: '#161616', soft: '#6d6a64', line: '#e4e1da',
-    btn: '#161616', btnInk: '#ffffff', av1: '#2b6cff', av2: '#ff5a36',
+    btn: '#161616', btnInk: '#ffffff', av1: '#2563eb', av2: '#ff5a36',
     cover: ['#ff9b7f', '#8cb4ff', '#ffd26a', '#c69cff'],
   }),
   theme('rose', '밝은 연분홍', {
-    bg: '#f6ecea', card: '#fffaf9', ink: '#2e1c20', soft: '#86706f', line: '#ead9d6',
+    bg: '#f6ecea', card: '#fffaf9', ink: '#2e1c20', soft: '#755f5e', line: '#ead9d6',
     btn: '#7a2e3f', btnInk: '#ffffff', av1: '#7a2e3f', av2: '#d9846f',
     cover: ['#f7a8b8', '#f2c6a8', '#e8d3f0', '#ffd9c2'],
   }),

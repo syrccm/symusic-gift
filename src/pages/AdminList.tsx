@@ -56,11 +56,30 @@ function DefaultThemeCard({
   };
 
   return (
-    <details className={ui.card}>
-      <summary className="cursor-pointer list-none">
+    <details className={`group ${ui.card}`}>
+      <summary className="-m-2 cursor-pointer list-none rounded-lg p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-200 [&::-webkit-details-marker]:hidden">
         <span className="flex items-center justify-between gap-3">
           <span className="font-medium text-purple-100">기본 스타일</span>
-          <span className="text-sm text-white/70">지금: {getGiftTheme(value).label} ▾</span>
+          <span className="flex items-center gap-2 text-sm text-white/70">
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 rounded-full ring-1 ring-white/40"
+              style={{ background: getGiftTheme(value).bg }}
+            />
+            {getGiftTheme(value).label}
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform duration-200 group-open:rotate-180"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </span>
         </span>
       </summary>
       <div className="mt-4 space-y-3">
@@ -71,7 +90,11 @@ function DefaultThemeCard({
           disabled={saving}
         />
         <p className={ui.hint}>선물 수정 화면에서 '기본 스타일 따르기'로 둔 선물이 모두 이 색으로 보여요.</p>
-        {message && <p className={failed ? ui.error : 'break-keep text-sm text-emerald-200'}>{message}</p>}
+        {message && (
+          <p role={failed ? 'alert' : 'status'} className={failed ? ui.error : ui.success}>
+            {message}
+          </p>
+        )}
         <button type="button" className={`${ui.primary} w-full`} disabled={saving || draft === value} onClick={save}>
           {saving ? '저장하는 중…' : '기본 스타일 저장'}
         </button>
@@ -143,11 +166,11 @@ export default function AdminList({
         {gifts.map((gift) => (
           <li key={gift.slug} className={ui.card}>
             <div className="min-w-0">
-              <p className="break-keep text-lg font-semibold [overflow-wrap:anywhere]">{gift.names || '(이름 없음)'}</p>
-              <p className="text-sm text-white/65">{gift.date}</p>
-              <p className="mt-1 break-all font-mono text-sm text-purple-200">{gift.slug}</p>
+              <p className="break-keep text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{gift.names || '(이름 없음)'}</p>
+              <p className="mt-0.5 text-sm text-white/65">{gift.date}</p>
+              <p className="mt-1.5 break-all font-mono text-sm text-purple-200">{gift.slug}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <a className={ui.small} href={giftUrl(gift.slug)} target="_blank" rel="noopener">
                 열기
               </a>
@@ -159,7 +182,7 @@ export default function AdminList({
               </button>
               <button
                 type="button"
-                className={ui.danger}
+                className={`${ui.danger} ml-auto`}
                 disabled={busySlug === gift.slug}
                 onClick={() => remove(gift)}
               >
