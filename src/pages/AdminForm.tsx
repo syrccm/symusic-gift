@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { DEFAULT_AUDIO, DEFAULT_THEME, LIMITS, slugError, validateGift, type ThemeKey } from '../../shared/gift';
+import { DEFAULT_AUDIO, LIMITS, slugError, validateGift, type ThemeKey } from '../../shared/gift';
 import { adminApi, ApiError, type AudioCheck } from '../lib/adminApi';
 import { formatDate, giftUrl, lyricsFromText, lyricsToText } from '../lib/gift';
-import { getGiftTheme, GIFT_THEMES } from '../lib/giftThemes';
+import { getGiftTheme } from '../lib/giftThemes';
 import { downloadGiftQr, giftQrDataUrl } from '../lib/qr';
 import { romanizeGivenName } from '../lib/romanize';
 import type { Gift } from '../lib/types';
 import { ui } from './adminUi';
 import GiftPage from './GiftPage';
+import ThemePicker from './ThemePicker';
 
 const DEFAULT_FROM = '서영신 드림';
 
@@ -20,8 +21,8 @@ interface Fields {
   slug: string;
   song: string;
   lyrics: string;
-  /** 선물 페이지 색 버전 */
-  theme: ThemeKey;
+  /** 선물 페이지 색 버전. '' 는 기본 스타일 따르기(저장하지 않음) */
+  theme: ThemeKey | '';
   // 자동으로 만들어지는 칸. 수정 화면의 '자세히'에서만 보인다.
   title: string;
   names: string;
@@ -36,7 +37,7 @@ const EMPTY: Fields = {
   slug: '',
   song: '',
   lyrics: '',
-  theme: DEFAULT_THEME,
+  theme: '',
   title: '',
   names: '',
   date: '',
@@ -75,11 +76,13 @@ function sizeText(bytes: number | null): string {
 interface Props {
   /** null 이면 새 선물 */
   slug: string | null;
+  /** 관리자가 정한 기본 스타일 */
+  defaultTheme: ThemeKey;
   onBack: () => void;
   onUnauthorized: () => void;
 }
 
-export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }: Props) {
+export default function AdminForm({ slug: editingSlug, defaultTheme, onBack, onUnauthorized }: Props) {
   const isNew = editingSlug === null;
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [slugEdited, setSlugEdited] = useState(false);
@@ -122,7 +125,7 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
           slug: gift.slug,
           song: gift.song ?? '',
           lyrics: lyricsToText(gift.lyrics),
-          theme: getGiftTheme(gift.theme).key,
+          theme: gift.theme ?? '',
           title: gift.title,
           names: gift.names,
           date: gift.date,
@@ -170,7 +173,8 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
   }, [fields.slug, slugOk, audioFiles, audioTick, onUnauthorized]);
 
   const audioShown = slugOk && audio?.slug === fields.slug ? audio : null;
-  const audioMissing = audioShown !== null && audioState === 'done' && (!audioShown.mp3.ok || !audioShown.wav.ok);
+  // 선물 페이지는 MP3 만 재생·저장한다. WAV 는 올리지 않아도 된다.
+  const audioMissing = audioShown !== null && audioState === 'done' && !audioShown.mp3.ok;
 
   /** 신랑·신부·날짜: 바뀌면 선물 코드 제안도 따라 바뀐다(직접 고친 뒤에는 그대로 둔다) */
   const applySource = (current: Fields, patch: Partial<Pick<Fields, 'groom' | 'bride' | 'weddingDate'>>): Fields => {
@@ -251,7 +255,7 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
       song: fields.song.trim(),
       lyrics,
       audio: audioFiles,
-      theme: fields.theme,
+      theme: fields.theme || undefined,
     };
     const checked = validateGift(draft, fields.slug);
     if (!checked.ok) {
@@ -286,7 +290,7 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
             닫기
           </button>
         </div>
-        <GiftPage gift={preview} />
+        <GiftPage gift={{ ...preview, theme: preview.theme ?? defaultTheme }} />
       </div>
     );
   }
@@ -427,39 +431,20 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
           <p className={ui.hint}>한 줄에 한 소절씩 붙여 넣고, 절 사이는 빈 줄로 띄워 주세요.</p>
         </div>
 
-        <fieldset>
-          <legend className={ui.label}>페이지 색</legend>
-          <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="페이지 색">
-            {GIFT_THEMES.map((item) => {
-              const selected = fields.theme === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setFields((current) => ({ ...current, theme: item.key }))}
-                  className={`flex min-h-[64px] flex-col items-start justify-between rounded-lg border p-2 text-left transition-colors ${
-                    selected ? 'border-white bg-white/15 ring-2 ring-white/70' : 'border-purple-400/30 bg-slate-800/60 hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="flex w-full items-center gap-1.5">
-                    <span className="h-5 w-5 flex-none rounded-full ring-1 ring-white/40" style={{ background: item.bg }} />
-                    <span
-                      className="h-5 flex-1 rounded"
-                      style={{ background: `linear-gradient(120deg, ${item.cover[0]}, ${item.cover[1]} 45%, ${item.cover[2]})` }}
-                    />
-                  </span>
-                  <span className="mt-1.5 text-sm font-medium text-white">
-                    {item.label}
-                    {item.key === DEFAULT_THEME && <span className="ml-1 text-xs text-purple-200">기본</span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <p className={ui.hint}>{getGiftTheme(fields.theme).note}. [미리보기]로 실제 모습을 확인할 수 있어요.</p>
-        </fieldset>
+        <div>
+          <ThemePicker
+            label="페이지 색"
+            value={fields.theme}
+            onChange={(theme) => setFields((current) => ({ ...current, theme }))}
+            followDefault={defaultTheme}
+          />
+          <p className={ui.hint}>
+            {fields.theme
+              ? `${getGiftTheme(fields.theme).note}.`
+              : '관리자 기본 스타일을 바꾸면 이 선물 색도 함께 바뀌어요.'}{' '}
+            [미리보기]로 실제 모습을 확인할 수 있어요.
+          </p>
+        </div>
 
         {!isNew && (
           <details className="rounded-lg bg-slate-800/50 px-3 py-2">
@@ -498,17 +483,15 @@ export default function AdminForm({ slug: editingSlug, onBack, onUnauthorized }:
         {slugOk && audioState === 'error' && <p className={ui.notice}>음원을 확인하지 못했어요. [다시 확인]을 눌러 주세요.</p>}
         {audioShown && audioState === 'done' && (
           <ul className="space-y-1 font-mono text-sm">
-            {(['mp3', 'wav'] as const).map((kind) => (
-              <li key={kind} className={audioShown[kind].ok ? 'text-emerald-200' : 'text-rose-200'}>
-                {audioShown[kind].ok ? '✓' : '✗'} {fields.slug}/{audioFiles[kind]}
-                {audioShown[kind].ok ? sizeText(audioShown[kind].size) : ' — 파일이 없어요'}
-              </li>
-            ))}
+            <li className={audioShown.mp3.ok ? 'text-emerald-200' : 'text-rose-200'}>
+              {audioShown.mp3.ok ? '✓' : '✗'} {fields.slug}/{audioFiles.mp3}
+              {audioShown.mp3.ok ? sizeText(audioShown.mp3.size) : ' — 파일이 없어요'}
+            </li>
           </ul>
         )}
         {audioMissing && (
           <p className={ui.notice}>
-            음원이 아직 올라와 있지 않아요. 저장은 할 수 있지만, R2 버킷의 {fields.slug}/ 폴더에 파일을 올려야 곡이 재생돼요.
+            음원이 아직 올라와 있지 않아요. 저장은 할 수 있지만, R2 버킷의 {fields.slug}/ 폴더에 {audioFiles.mp3} 를 올려야 곡이 재생돼요.
           </p>
         )}
       </section>

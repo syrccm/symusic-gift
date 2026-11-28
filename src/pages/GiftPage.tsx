@@ -158,10 +158,6 @@ export default function GiftPage({ gift }: { gift: Gift }) {
             <span className="gp-act-icon"><Icon name="download" /></span>
             <span>MP3 저장</span>
           </a>
-          <a href={downloadUrl(gift.slug, gift.audio.wav)} target="_blank" rel="noopener">
-            <span className="gp-act-icon"><Icon name="download" /></span>
-            <span>WAV 원음</span>
-          </a>
           <button type="button" className="gp-share" onClick={share}>
             <Icon name="share" />
             공유하기

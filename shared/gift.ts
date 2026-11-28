@@ -56,6 +56,20 @@ export const THEME_LABELS: Record<ThemeKey, string> = {
 export function isThemeKey(value: unknown): value is ThemeKey {
   return typeof value === 'string' && (THEMES as string[]).includes(value);
 }
+
+/** 사이트 전체 설정. 선물과 같은 KV 에 이 키로 저장한다(':' 가 있어 선물 slug 와 겹치지 않음). */
+export const SITE_SETTINGS_KEY = 'config:site';
+
+export interface SiteSettings {
+  /** 선물에 색을 따로 정하지 않았을 때 쓰는 색 */
+  defaultTheme: ThemeKey;
+}
+
+/** 저장된 값을 읽어 모르는 값은 기본값으로 채운다. */
+export function readSiteSettings(raw: unknown): SiteSettings {
+  const theme = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).defaultTheme : undefined;
+  return { defaultTheme: isThemeKey(theme) ? theme : DEFAULT_THEME };
+}
 export const DEFAULT_AUDIO = { mp3: 'song.mp3', wav: 'song.wav' };
 
 /** 입력 길이 상한 (글자 수) */

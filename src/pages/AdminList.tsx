@@ -1,20 +1,95 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ThemeKey } from '../../shared/gift';
 import { adminApi, ApiError } from '../lib/adminApi';
 import { giftUrl } from '../lib/gift';
+import { getGiftTheme } from '../lib/giftThemes';
 import { downloadGiftQr } from '../lib/qr';
 import type { GiftSummary } from '../lib/types';
 import { ui } from './adminUi';
+import ThemePicker from './ThemePicker';
 
 interface Props {
   gifts: GiftSummary[];
   error: string;
+  defaultTheme: ThemeKey;
+  onDefaultThemeSaved: (theme: ThemeKey) => void;
   onNew: () => void;
   onEdit: (slug: string) => void;
   onChanged: () => void;
   onUnauthorized: () => void;
 }
 
-export default function AdminList({ gifts, error, onNew, onEdit, onChanged, onUnauthorized }: Props) {
+/** 사이트 기본 스타일 설정 카드 */
+function DefaultThemeCard({
+  value,
+  onSaved,
+  onUnauthorized,
+}: {
+  value: ThemeKey;
+  onSaved: (theme: ThemeKey) => void;
+  onUnauthorized: () => void;
+}) {
+  const [draft, setDraft] = useState<ThemeKey>(value);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => setDraft(value), [value]);
+
+  const save = async () => {
+    setSaving(true);
+    setMessage('');
+    setFailed(false);
+    try {
+      const settings = await adminApi.saveSettings({ defaultTheme: draft });
+      onSaved(settings.defaultTheme);
+      setMessage(`기본 스타일을 '${getGiftTheme(settings.defaultTheme).label}'(으)로 저장했어요. 선물 페이지에는 1분 안에 반영돼요.`);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 401) onUnauthorized();
+      else {
+        setFailed(true);
+        setMessage(caught instanceof Error ? caught.message : '저장하지 못했어요.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <details className={ui.card}>
+      <summary className="cursor-pointer list-none">
+        <span className="flex items-center justify-between gap-3">
+          <span className="font-medium text-purple-100">기본 스타일</span>
+          <span className="text-sm text-white/70">지금: {getGiftTheme(value).label} ▾</span>
+        </span>
+      </summary>
+      <div className="mt-4 space-y-3">
+        <ThemePicker
+          label="색을 따로 정하지 않은 선물에 쓰는 색"
+          value={draft}
+          onChange={(theme) => theme && setDraft(theme)}
+          disabled={saving}
+        />
+        <p className={ui.hint}>선물 수정 화면에서 '기본 스타일 따르기'로 둔 선물이 모두 이 색으로 보여요.</p>
+        {message && <p className={failed ? ui.error : 'break-keep text-sm text-emerald-200'}>{message}</p>}
+        <button type="button" className={`${ui.primary} w-full`} disabled={saving || draft === value} onClick={save}>
+          {saving ? '저장하는 중…' : '기본 스타일 저장'}
+        </button>
+      </div>
+    </details>
+  );
+}
+
+export default function AdminList({
+  gifts,
+  error,
+  defaultTheme,
+  onDefaultThemeSaved,
+  onNew,
+  onEdit,
+  onChanged,
+  onUnauthorized,
+}: Props) {
   const [busySlug, setBusySlug] = useState('');
   const [actionError, setActionError] = useState('');
 
@@ -51,6 +126,8 @@ export default function AdminList({ gifts, error, onNew, onEdit, onChanged, onUn
           새 선물
         </button>
       </div>
+
+      <DefaultThemeCard value={defaultTheme} onSaved={onDefaultThemeSaved} onUnauthorized={onUnauthorized} />
 
       {(error || actionError) && (
         <p role="alert" className={ui.error}>
